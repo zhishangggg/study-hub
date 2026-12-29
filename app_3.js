@@ -14,6 +14,16 @@ b.classList.toggle("active", b.dataset.essayMode === state.essayMode);
 renderSidebar();
 renderQuestions();
 }
+function triggerContentSwap() {
+const el = document.getElementById("questionContainer");
+if (!el) return;
+el.classList.remove("content-swap-in");
+void el.offsetWidth;
+el.classList.add("content-swap-in");
+}
+document.getElementById("chapterList").addEventListener("click", e => {
+if (e.target.closest(".ch-item")) triggerContentSwap();
+});
 document.querySelectorAll(".subject-tab").forEach(btn => {
 btn.addEventListener("click", () => {
 const nextSubj = btn.dataset.subject;
@@ -24,6 +34,7 @@ state.examSubmitted = false;
 state.focusedUid = null;
 savePrefs();
 renderAll();
+triggerContentSwap();
 window.scrollTo({ top: 0, behavior: "smooth" });
 });
 });
@@ -32,6 +43,7 @@ btn.addEventListener("click", () => {
 state.mode = btn.dataset.mode;
 state.examSubmitted = false;
 renderAll();
+triggerContentSwap();
 });
 });
 document.querySelectorAll("#essayModeTabs .mode-btn").forEach(btn => {
@@ -41,6 +53,7 @@ state.essayCollapsed = {};
 state.essayClozeOpen = {};
 savePrefs();
 renderAll();
+triggerContentSwap();
 });
 });
 document.getElementById("chkShuffle").addEventListener("change", e => {
@@ -333,16 +346,33 @@ return;
 const isMobile = window.innerWidth <= 900;
 meta.setAttribute("content", (isMobile && mobileHeaderHidden) ? "#f6f5f0" : (SUBJECT_THEME_COLORS[state.subject] || "#1d3b66"));
 }
+let viewSwitchTimer = null;
+function playStageAnim(el, cls) {
+if (!el) return;
+el.classList.remove("stage-enter", "stage-leave");
+void el.offsetWidth;
+el.classList.add(cls);
+}
 function enterHome() {
-document.body.classList.add("view-home");
+if (document.body.classList.contains("view-home")) return;
+clearTimeout(viewSwitchTimer);
 closeMobileDrawer();
 setMobileHeaderHidden(false);
+const appEl = document.getElementById("appView");
+const homeEl = document.getElementById("homeView");
+playStageAnim(appEl, "stage-leave");
+viewSwitchTimer = setTimeout(() => {
+document.body.classList.add("view-home");
+if (appEl) appEl.classList.remove("stage-leave");
 document.title = "期末速成 · Study Hub — 高校期末刷题与思维导图平台";
 updateThemeColor();
 if (location.hash) history.replaceState(null, "", location.pathname + location.search);
 window.scrollTo({ top: 0, behavior: "instant" });
+playStageAnim(homeEl, "stage-enter");
+}, 145);
 }
-function enterPractice(subj, scope) {
+function enterPractice(subj, scope, instant) {
+clearTimeout(viewSwitchTimer);
 if (subj && (subj === "history" || subj === "essay" || subj === "econ")) {
 state.subject = subj;
 }
@@ -351,13 +381,58 @@ state.scope = scope;
 state.examSubmitted = false;
 state.wrongViewKeep = {};
 }
+const doShow = () => {
+const homeEl = document.getElementById("homeView");
+const appEl = document.getElementById("appView");
 document.body.classList.remove("view-home");
+if (homeEl) homeEl.classList.remove("stage-leave");
 savePrefs();
 renderAll();
 syncHeaderHeight();
 updateThemeColor();
 window.scrollTo({ top: 0, behavior: "instant" });
+if (!instant) playStageAnim(appEl, "stage-enter");
+};
+if (instant || !document.body.classList.contains("view-home")) {
+doShow();
+return;
 }
+playStageAnim(document.getElementById("homeView"), "stage-leave");
+viewSwitchTimer = setTimeout(doShow, 145);
+}
+function openDonateModal(payType) {
+const modal = document.getElementById("donateModalCard");
+const backdrop = document.getElementById("donateModalBackdrop");
+if (!modal || !backdrop) return;
+setDonatePay(payType || modal.dataset.pay || "wechat");
+backdrop.classList.add("open");
+}
+function closeDonateModal() {
+const backdrop = document.getElementById("donateModalBackdrop");
+if (backdrop) backdrop.classList.remove("open");
+}
+function setDonatePay(pay) {
+const modal = document.getElementById("donateModalCard");
+if (!modal) return;
+modal.dataset.pay = pay;
+document.querySelectorAll("[data-pay-tab]").forEach(b => {
+b.classList.toggle("active", b.dataset.payTab === pay);
+});
+const cap = document.getElementById("donateQrCaption");
+const sub = document.getElementById("donateQrSubhint");
+if (cap) cap.textContent = pay === "alipay" ? "支付宝扫一扫 · 感谢支持" : "微信扫一扫 · 感谢支持";
+if (sub) sub.textContent = pay === "alipay" ? "手机端可截图或长按保存后，在支付宝内扫一扫" : "手机端可截图或长按保存后，在微信内扫一扫";
+}
+document.querySelectorAll("[data-open-donate]").forEach(btn => {
+btn.addEventListener("click", () => openDonateModal());
+});
+document.querySelectorAll("[data-pay-tab]").forEach(btn => {
+btn.addEventListener("click", () => setDonatePay(btn.dataset.payTab));
+});
+document.getElementById("btnCloseDonateModal").addEventListener("click", closeDonateModal);
+document.getElementById("donateModalBackdrop").addEventListener("click", e => {
+if (e.target === e.currentTarget) closeDonateModal();
+});
 document.getElementById("btnHomeStart").addEventListener("click", () => enterPractice(state.subject, null));
 document.getElementById("btnHomeRedeem").addEventListener("click", openAuthModal);
 document.getElementById("btnHomeRedeemIcon").addEventListener("click", openAuthModal);
@@ -449,6 +524,7 @@ document.addEventListener("keydown", e => {
 if (e.key === "Escape") {
 closeMobileDrawer();
 closeAuthModal();
+closeDonateModal();
 document.getElementById("sheetModalBackdrop").classList.remove("open");
 }
 });
@@ -457,7 +533,7 @@ updateAuthUI();
 renderAll();
 const initHash = (location.hash || "").replace(/^#/, "");
 if (initHash === "practice" || initHash === "history" || initHash === "essay" || initHash === "econ") {
-enterPractice(initHash === "practice" ? state.subject : initHash, "all");
+enterPractice(initHash === "practice" ? state.subject : initHash, "all", true);
 } else {
 document.title = "期末速成 · Study Hub — 高校期末刷题与思维导图平台";
 updateThemeColor();
