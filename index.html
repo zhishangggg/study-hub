@@ -29,12 +29,16 @@
 <button class="home-nav-link" type="button" data-home-enter="essay">大题导图</button>
 <button class="home-nav-link" type="button" data-home-enter="econ">微观经济</button>
 <button class="home-nav-link" type="button" data-home-wrong="1">错题本</button>
+<button class="home-nav-link" type="button" data-open-donate="1">☕ 打赏</button>
 </div>
 <span class="home-nav-sep" aria-hidden="true"></span>
+<div class="home-nav-right">
 <button class="home-nav-icon-btn" id="btnHomeRedeemIcon" type="button" title="激活兑换码" aria-label="激活兑换码">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
 </button>
+<button class="home-nav-tip-mini" type="button" data-open-donate="1">☕ 打赏</button>
 <button class="home-nav-login" id="btnHomeLogin" type="button">登录</button>
+</div>
 </nav>
 <div class="home-hero">
 <div class="home-title-row">
@@ -56,9 +60,12 @@
 <button class="home-cta-secondary" id="btnHomeRedeem" type="button">
 <span>🔑 激活兑换码</span>
 </button>
+<button class="home-cta-tip" type="button" data-open-donate="1">
+<span>☕ 感谢支持</span>
+</button>
 </div>
 <div class="home-features" aria-label="核心特性">
-<div class="home-feat-item">
+<div class="home-feat-item mobile-hide-feat">
 <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>
 <span>1234 速刷</span>
 </div>
@@ -74,11 +81,11 @@
 <svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
 <span>错题归档</span>
 </div>
-<div class="home-feat-item">
+<div class="home-feat-item mobile-hide-feat">
 <svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
 <span>双端云同步</span>
 </div>
-<div class="home-feat-item">
+<div class="home-feat-item mobile-hide-feat">
 <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
 <span>持续更新</span>
 </div>
@@ -120,7 +127,7 @@
 <span>561+ 题已收录 · 更多科目与题库持续更新中</span>
 </div>
 </div>
-<div style="font-size:12px;color:#64748b;text-align:center;">网页直开 · 0 下载 · 支持手机与电脑任意 2 台设备云同步</div>
+<div class="home-footer-note">网页直开 · 0 下载 · 支持手机与电脑任意 2 台设备云同步</div>
 </section>
 <div id="appView">
 <header class="sticky-header" id="stickyHeader">
@@ -153,6 +160,7 @@
 <div class="actions">
 <span class="sync-pill" id="syncPill" title="登录后自动云端双设备同步"><span class="sync-dot"></span><span id="syncText">试刷模式</span></span>
 <button class="redeem-btn" id="btnOpenRedeem" type="button">🔑 激活兑换码</button>
+<button class="tip-hdr-btn" type="button" data-open-donate="1">☕ 打赏</button>
 <button class="acct-btn" id="btnOpenAccount" type="button">👤 登录/注册</button>
 <button class="hdr-btn mobile-hide-btn" id="btnPrintBlank">打印空白</button>
 <button class="hdr-btn mobile-hide-btn" id="btnPrintWithKey">打印答案</button>
@@ -312,6 +320,34 @@
 <div style="border-top:1px dashed var(--border);padding-top:10px;">
 <div style="font-size:12.5px;font-weight:700;color:var(--muted);">已绑定设备管理（最多 2 台，自助解绑每 7 天限 1 次）</div>
 <div class="device-list" id="deviceListBox"></div>
+</div>
+</div>
+</div>
+</div>
+<div class="donate-backdrop" id="donateModalBackdrop" role="dialog" aria-modal="true" aria-label="感谢支持打赏作者">
+<div class="donate-modal" id="donateModalCard" data-pay="wechat">
+<div class="donate-hero">
+<button class="donate-close" id="btnCloseDonateModal" type="button" aria-label="关闭">×</button>
+<div class="donate-heart-badge" aria-hidden="true">☕</div>
+<h2 class="donate-title">感谢支持 · 请作者喝杯奶茶</h2>
+<p class="donate-desc">整理题库、制作导图与维护服务不易，每一份心意都是持续更新更多科目的动力 ❤️</p>
+</div>
+<div class="donate-body">
+<div class="pay-switch" role="tablist" aria-label="选择打赏方式">
+<span class="pay-switch-thumb" aria-hidden="true"></span>
+<button class="pay-tab-btn active" type="button" data-pay-tab="wechat">💚 微信支付</button>
+<button class="pay-tab-btn" type="button" data-pay-tab="alipay">💙 支付宝</button>
+</div>
+<div class="qr-stage">
+<div class="qr-frame">
+<img class="qr-img" data-qr="wechat" src="./pay_wechat.webp" alt="微信支付打赏收款码" loading="lazy" />
+<img class="qr-img" data-qr="alipay" src="./pay_alipay.webp" alt="支付宝打赏收款码" loading="lazy" />
+</div>
+<div class="qr-caption" id="donateQrCaption">微信扫一扫 · 感谢支持</div>
+<div class="qr-subhint" id="donateQrSubhint">手机端可截图或长按保存后，在微信内扫一扫</div>
+</div>
+<div class="donate-thanks-bar">
+✨ 感谢你的认可与打赏，祝你期末门门高分、稳过不挂科！<br/>如需解锁完整题库，请点击首页「🔑 激活兑换码」
 </div>
 </div>
 </div>
