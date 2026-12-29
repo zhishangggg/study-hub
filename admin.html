@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>管理员后台 · 分科一次性兑换码与设备管理</title>
+<script src="./config.js"></script>
+<style>
+:root {
+--bg: #f5f6fa;
+--surface: #ffffff;
+--ink: #1e2430;
+--muted: #647084;
+--border: #dfe3ec;
+--primary: #1d3b66;
+--ok: #1f7a4c;
+--ok-bg: #eaf7ef;
+--bad: #b4232c;
+--bad-bg: #fdeeee;
+--warn: #9a5b00;
+--warn-bg: #fff6e5;
+}
+* { box-sizing: border-box; }
+body {
+margin: 0;
+font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+background: var(--bg);
+color: var(--ink);
+line-height: 1.55;
+}
+.wrap { max-width: 1120px; margin: 24px auto 60px; padding: 0 18px; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.head h1 { margin: 0; font-size: 20px; color: var(--primary); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
+.card h2 { margin: 0 0 12px; font-size: 15.5px; color: var(--primary); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.inp, .sel { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13.5px; background: #fafbfc; color: var(--ink); }
+.btn { border: 1px solid var(--border); background: #fff; color: var(--ink); padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.btn:hover { border-color: var(--primary); color: var(--primary); }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+.btn-primary:hover { background: #142a4a; color: #fff; }
+.btn-danger { color: var(--bad); border-color: #f0c2c5; }
+.btn-danger:hover { background: var(--bad); color: #fff; border-color: var(--bad); }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.stat { background: #f8f9fc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+.stat .num { font-size: 22px; font-weight: 800; color: var(--primary); }
+.stat .lbl { font-size: 12px; color: var(--muted); }
+.code-out { width: 100%; min-height: 110px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; background: #f9fafc; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+th { background: #f8f9fc; color: var(--muted); font-weight: 700; }
+.table-wrap { overflow-x: auto; }
+.pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; }
+.pill.ok { background: var(--ok-bg); color: var(--ok); }
+.pill.bad { background: var(--bad-bg); color: var(--bad); }
+.pill.warn { background: var(--warn-bg); color: var(--warn); }
+.pill.muted { background: #eef0f5; color: var(--muted); }
+.msg { margin-top: 8px; font-size: 13px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+<h1>🛠️ 刷题站管理员后台（分科一次性卡密 & 设备管理）</h1>
+<div class="row">
+<a class="btn" href="./index.html" style="text-decoration:none;">← 返回刷题前台</a>
+<button class="btn btn-danger" id="btnAdminLogout" style="display:none;">退出管理</button>
+</div>
+</div>
+<div class="card" id="loginCard">
+<h2>管理员验证</h2>
+<div class="row">
+<input class="inp" id="inpAdminKey" type="password" placeholder="输入管理员密码" style="min-width:300px;flex:1;" />
+<button class="btn btn-primary" id="btnAdminLogin">进入后台</button>
+</div>
+<div class="msg" id="loginMsg"></div>
+</div>
+<div id="dashArea" style="display:none;">
+<div class="card">
+<h2>📊 实时运营概览</h2>
+<div class="stats-grid" id="statsGrid"></div>
+<div id="bankStatusNote" style="margin-top:10px;font-size:12.5px;color:var(--muted);"></div>
+</div>
+<div class="card">
+<h2>🎫 批量生成一次性分科兑换码（无三合一，用完即永久失效）</h2>
+<div class="row">
+<select class="sel" id="selModule">
+<option value="history">📚 近代史单选（前缀 HS-）</option>
+<option value="essay">🧠 历史大题导图（前缀 HM-）</option>
+<option value="econ">📈 微观经济学（前缀 EC-）</option>
+</select>
+<input class="inp" id="inpCount" type="number" min="1" max="200" value="20" style="width:90px;" />
+<input class="inp" id="inpNote" type="text" placeholder="备注（如：闲鱼第一批）" style="min-width:180px;flex:1;" />
+<button class="btn btn-primary" id="btnGenCodes">一键生成卡密</button>
+</div>
+<div class="msg" id="genMsg"></div>
+<div id="genResultWrap" style="display:none;">
+<textarea class="code-out" id="txtGenCodes" readonly></textarea>
+<div class="row" style="margin-top:8px;">
+<button class="btn btn-primary" id="btnCopyCodes">📋 一键复制全部（可直接粘进闲鱼发卡）</button>
+<button class="btn" id="btnDownloadTxt">⬇️ 导出为 .txt</button>
+</div>
+</div>
+</div>
+<div class="card">
+<h2>🔎 卡密库存与核销记录（最近 300 条）</h2>
+<div class="row" style="margin-bottom:12px;">
+<select class="sel" id="fltModule">
+<option value="all">全部模块</option>
+<option value="history">近代史单选 (HS)</option>
+<option value="essay">历史大题导图 (HM)</option>
+<option value="econ">微观经济学 (EC)</option>
+</select>
+<select class="sel" id="fltStatus">
+<option value="all">全部状态</option>
+<option value="unused">未使用</option>
+<option value="used">已使用(失效)</option>
+<option value="revoked">已作废</option>
+</select>
+<input class="inp" id="inpSearch" type="text" placeholder="搜索卡密 / 账号 / 备注" style="min-width:200px;flex:1;" />
+<button class="btn btn-primary" id="btnRefreshDash">刷新列表</button>
+</div>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>兑换码</th><th>所属模块</th><th>状态</th><th>核销账号</th><th>备注</th><th>创建时间</th><th>操作</th></tr>
+</thead>
+<tbody id="codesTbody"></tbody>
+</table>
+</div>
+</div>
+<div class="card">
+<h2>👥 已注册用户与设备绑定管理（上限 2 台/人）</h2>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>账号</th><th>已解锁模块</th><th>已绑设备</th><th>账号状态</th><th>注册时间</th><th>售后操作</th></tr>
+</thead>
+<tbody id="usersTbody"></tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+<script>
+const ADMIN_SESSION_KEY = "study_cloud_admin_key_session";
+let adminKey = sessionStorage.getItem(ADMIN_SESSION_KEY) || "";
+let lastGenModule = "history";
+function esc(s) { return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function fmtTime(t) { if (!t) return "-"; const d = new Date(t); return isNaN(d) ? t : d.toLocaleString("zh-CN", { hour12: false }); }
+async function rpc(fn, params) {
+const cfg = window.APP_CONFIG || {};
+if (!cfg.SUPABASE_URL || cfg.SUPABASE_URL.includes("你的项目ID")) return { ok: false, error: "请先在 config.js 填入正确的 SUPABASE_URL 和 SUPABASE_ANON_KEY" };
+const res = await fetch(`${cfg.SUPABASE_URL.replace(/\/$/, "")}/rest/v1/rpc/${fn}`, {
+method: "POST",
+headers: { "Content-Type": "application/json", "apikey": cfg.SUPABASE_ANON_KEY, "Authorization": `Bearer ${cfg.SUPABASE_ANON_KEY}` },
+body: JSON.stringify(params || {})
+});
+const data = await res.json().catch(() => ({}));
+if (!res.ok) return { ok: false, error: data.message || `HTTP ${res.status}` };
+return data;
+}
+const MOD_LABEL = { history: "📚 近代史单选", essay: "🧠 大题导图", econ: "📈 微观经济" };
+async function loadDashboard() {
+const r = await rpc("admin_dashboard", {
+p_admin_key: adminKey,
+p_module_filter: document.getElementById("fltModule").value,
+p_status_filter: document.getElementById("fltStatus").value,
+p_search: document.getElementById("inpSearch").value.trim()
+});
+if (!r.ok) {
+document.getElementById("loginCard").style.display = "block";
+document.getElementById("dashArea").style.display = "none";
+document.getElementById("btnAdminLogout").style.display = "none";
+document.getElementById("loginMsg").textContent = "❌ " + (r.error || "验证失败");
+document.getElementById("loginMsg").style.color = "var(--bad)";
+return false;
+}
+sessionStorage.setItem(ADMIN_SESSION_KEY, adminKey);
+document.getElementById("loginCard").style.display = "none";
+document.getElementById("dashArea").style.display = "block";
+document.getElementById("btnAdminLogout").style.display = "inline-block";
+const st = r.stats || {};
+document.getElementById("statsGrid").innerHTML = `
+<div class="stat"><div class="num">${st.total_users || 0}</div><div class="lbl">总注册用户</div></div>
+<div class="stat"><div class="num">${st.hs_used || 0} / ${(st.hs_unused || 0) + (st.hs_used || 0)}</div><div class="lbl">近代史单选(已用/总发)</div></div>
+<div class="stat"><div class="num">${st.hm_used || 0} / ${(st.hm_unused || 0) + (st.hm_used || 0)}</div><div class="lbl">大题导图(已用/总发)</div></div>
+<div class="stat"><div class="num">${st.ec_used || 0} / ${(st.ec_unused || 0) + (st.ec_used || 0)}</div><div class="lbl">微观经济(已用/总发)</div></div>
+`;
+const loaded = (st.banks_loaded || []).map(m => MOD_LABEL[m] || m).join("、") || "⚠️ 尚未导入任何题库";
+document.getElementById("bankStatusNote").textContent = "数据库已入库题库模块：" + loaded;
+const codes = r.codes || [];
+document.getElementById("codesTbody").innerHTML = codes.length ? codes.map(c => {
+const stPill = c.status === "unused" ? `<span class="pill ok">未使用</span>` : c.status === "used" ? `<span class="pill muted">已用失效</span>` : `<span class="pill bad">已作废</span>`;
+const op = c.status === "unused" ? `<button class="btn btn-danger" style="padding:3px 8px;font-size:12px;" data-revoke="${esc(c.code)}">作废</button>` : "-";
+return `<tr><td style="font-family:monospace;font-weight:700;">${esc(c.code)}</td><td>${MOD_LABEL[c.module] || esc(c.module)}</td><td>${stPill}</td><td>${c.used_by_username ? `${esc(c.used_by_username)}<br/><span style="font-size:11px;color:var(--muted)">${fmtTime(c.used_at)}</span>` : "-"}</td><td>${esc(c.note)}</td><td style="font-size:12px;color:var(--muted);">${fmtTime(c.created_at)}</td><td>${op}</td></tr>`;
+}).join("") : `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">暂无符合条件的卡密</td></tr>`;
+document.querySelectorAll("[data-revoke]").forEach(btn => {
+btn.addEventListener("click", async () => {
+if (!confirm(`确定作废卡密 ${btn.dataset.revoke} 吗？`)) return;
+const res = await rpc("admin_revoke_code", { p_admin_key: adminKey, p_code: btn.dataset.revoke });
+if (!res.ok) alert(res.error || "操作失败"); else loadDashboard();
+});
+});
+const users = r.users || [];
+document.getElementById("usersTbody").innerHTML = users.length ? users.map(u => {
+const tags = [];
+if (u.unlock_history) tags.push(`<span class="pill ok">单选</span>`);
+if (u.unlock_essay) tags.push(`<span class="pill ok">导图</span>`);
+if (u.unlock_econ) tags.push(`<span class="pill ok">经济</span>`);
+return `<tr><td><strong>${esc(u.username)}</strong></td><td>${tags.length ? tags.join(" ") : '<span class="pill muted">试刷用户</span>'}</td><td><span class="pill ${u.device_count >= 2 ? "warn" : "muted"}">${u.device_count} / 2</span></td><td>${u.banned ? '<span class="pill bad">已封禁</span>' : '<span class="pill ok">正常</span>'}</td><td style="font-size:12px;color:var(--muted);">${fmtTime(u.created_at)}</td><td><button class="btn" style="padding:3px 8px;font-size:12px;" data-reset-dev="${u.id}">重置设备</button> <button class="btn btn-danger" style="padding:3px 8px;font-size:12px;" data-ban="${u.id}" data-to="${!u.banned}">${u.banned ? "解封" : "封禁"}</button></td></tr>`;
+}).join("") : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">暂无注册用户</td></tr>`;
+document.querySelectorAll("[data-reset-dev]").forEach(btn => {
+btn.addEventListener("click", async () => {
+if (!confirm("确定清空该用户的全部绑定设备并重置冷却时间吗？")) return;
+const res = await rpc("admin_reset_user_devices", { p_admin_key: adminKey, p_user_id: btn.dataset.resetDev });
+if (!res.ok) alert(res.error || "失败"); else { alert("已重置设备绑定！"); loadDashboard(); }
+});
+});
+document.querySelectorAll("[data-ban]").forEach(btn => {
+btn.addEventListener("click", async () => {
+const toBan = btn.dataset.to === "true";
+if (!confirm(toBan ? "确定封禁该账号并踢下线？" : "确定解封该账号？")) return;
+const res = await rpc("admin_toggle_ban", { p_admin_key: adminKey, p_user_id: btn.dataset.ban, p_banned: toBan });
+if (!res.ok) alert(res.error || "失败"); else loadDashboard();
+});
+});
+return true;
+}
+document.getElementById("btnAdminLogin").addEventListener("click", () => { adminKey = document.getElementById("inpAdminKey").value.trim(); if (adminKey) loadDashboard(); });
+document.getElementById("btnAdminLogout").addEventListener("click", () => { adminKey = ""; sessionStorage.removeItem(ADMIN_SESSION_KEY); document.getElementById("loginCard").style.display = "block"; document.getElementById("dashArea").style.display = "none"; document.getElementById("btnAdminLogout").style.display = "none"; });
+document.getElementById("btnGenCodes").addEventListener("click", async () => {
+const mod = document.getElementById("selModule").value;
+const cnt = parseInt(document.getElementById("inpCount").value, 10) || 10;
+const note = document.getElementById("inpNote").value.trim();
+const msg = document.getElementById("genMsg");
+msg.textContent = "生成中..."; msg.style.color = "var(--muted)";
+const r = await rpc("admin_generate_codes", { p_admin_key: adminKey, p_module: mod, p_count: cnt, p_note: note });
+if (!r.ok) { msg.textContent = "❌ " + (r.error || "生成失败"); msg.style.color = "var(--bad)"; return; }
+lastGenModule = mod;
+msg.textContent = `✅ 已成功生成 ${r.count} 个【${MOD_LABEL[mod]}】一次性兑换码！`; msg.style.color = "var(--ok)";
+document.getElementById("txtGenCodes").value = (r.codes || []).join("\n");
+document.getElementById("genResultWrap").style.display = "block";
+loadDashboard();
+});
+document.getElementById("btnCopyCodes").addEventListener("click", () => { navigator.clipboard.writeText(document.getElementById("txtGenCodes").value).then(() => alert("已复制全部卡密到剪贴板！")); });
+document.getElementById("btnDownloadTxt").addEventListener("click", () => {
+const blob = new Blob([document.getElementById("txtGenCodes").value], { type: "text/plain;charset=utf-8" });
+const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `卡密_${lastGenModule}_${new Date().toISOString().slice(0,10)}.txt`; a.click();
+});
+document.getElementById("btnRefreshDash").addEventListener("click", loadDashboard);
+document.getElementById("fltModule").addEventListener("change", loadDashboard);
+document.getElementById("fltStatus").addEventListener("change", loadDashboard);
+if (adminKey) loadDashboard();
+</script>
+</body>
+</html>

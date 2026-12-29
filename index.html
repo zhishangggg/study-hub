@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" id="metaThemeColor" content="#1d3b66" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>期末刷题与思维导图 · 云端同步版</title>
+<script src="./config.js"></script>
+<link rel="stylesheet" href="./app.css" />
+</head>
+<body data-subject="history">
+<div class="wx-guard" id="wxGuard">⚠️ 检测到微信/QQ 内置浏览器：建议点右上角「在默认浏览器 / Safari 中打开」后再登录，避免浪费 1 个设备绑定名额。</div>
+<header class="sticky-header" id="stickyHeader">
+<div class="topbar-inner">
+<div class="subject-tabs" role="tablist" aria-label="学科切换">
+<button class="subject-tab active" data-subject="history">
+<span>📚 近代史单选</span>
+<span class="subject-count" id="tabBadgeHistory">🔒 431</span>
+</button>
+<button class="subject-tab" data-subject="essay">
+<span>🧠 历史大题导图</span>
+<span class="subject-count" id="tabBadgeEssay">🔒 28</span>
+</button>
+<button class="subject-tab" data-subject="econ">
+<span>📈 微观经济学</span>
+<span class="subject-count" id="tabBadgeEcon">🔒 102</span>
+</button>
+</div>
+<div class="mode-tabs" id="quizModeTabs" role="tablist">
+<button class="mode-btn active" data-mode="practice">刷题模式</button>
+<button class="mode-btn" data-mode="study">背题模式</button>
+<button class="mode-btn" data-mode="exam">模考模式</button>
+</div>
+<div class="mode-tabs" id="essayModeTabs" role="tablist" style="display:none;">
+<button class="mode-btn active" data-essay-mode="map">🗺️ 导图精读</button>
+<button class="mode-btn" data-essay-mode="skeleton">🦴 骨架背诵</button>
+<button class="mode-btn" data-essay-mode="cloze">🎯 挖空自测</button>
+</div>
+<div class="actions">
+<span class="sync-pill" id="syncPill" title="登录后自动云端双设备同步"><span class="sync-dot"></span><span id="syncText">试刷模式</span></span>
+<button class="redeem-btn" id="btnOpenRedeem" type="button">🔑 激活兑换码</button>
+<button class="acct-btn" id="btnOpenAccount" type="button">👤 登录/注册</button>
+<button class="hdr-btn mobile-hide-btn" id="btnPrintBlank">打印空白</button>
+<button class="hdr-btn mobile-hide-btn" id="btnPrintWithKey">打印答案</button>
+<button class="hdr-btn hdr-btn-danger" id="btnReset">清空本学科</button>
+</div>
+</div>
+</header>
+<div class="mobile-edge-tabs" aria-label="侧边快捷标签">
+<button class="edge-tab-btn" id="btnEdgeScope" type="button">选择范围</button>
+<button class="edge-tab-btn secondary" id="btnEdgeSheet" type="button">答题卡</button>
+</div>
+<div class="mobile-drawer-backdrop" id="mobileDrawerBackdrop"></div>
+<div class="layout">
+<aside class="sidebar" id="sidebarDrawer" data-mobile-tab="scope">
+<div class="mobile-drawer-head">
+<div class="drawer-switch">
+<button class="drawer-switch-btn active" data-drawer-tab="scope" type="button">选择范围</button>
+<button class="drawer-switch-btn" data-drawer-tab="sheet" type="button">答题卡</button>
+</div>
+<button class="btn" id="btnCloseMobileDrawer" type="button" style="padding:4px 9px;">关闭</button>
+</div>
+<div class="card card-progress">
+<div class="card-title"><span>当前范围进度</span><span id="scopeLabel" style="font-weight:400;color:var(--muted);font-size:12px;"></span></div>
+<div class="stats-grid">
+<div class="stat-box"><div class="stat-num" id="statAnswered">0</div><div class="stat-label" id="lblStat1">已答</div></div>
+<div class="stat-box"><div class="stat-num ok" id="statCorrect">0</div><div class="stat-label" id="lblStat2">答对</div></div>
+<div class="stat-box"><div class="stat-num bad" id="statWrong">0</div><div class="stat-label" id="lblStat3">答错</div></div>
+</div>
+</div>
+<div class="card card-chapters">
+<div class="card-title" id="sidebarNavTitle">选择练习范围</div>
+<div class="chapter-list" id="chapterList"></div>
+</div>
+<div class="card card-sheet">
+<div class="card-title">
+<span><span id="sheetCardTitleText">答题卡</span> <span id="sheetCount" style="font-weight:400;color:var(--muted);font-size:12px;"></span></span>
+<button class="sheet-expand-btn" id="btnExpandSheet" type="button">展开全卡</button>
+</div>
+<div class="sheet-grid" id="sheetGrid"></div>
+</div>
+</aside>
+<main class="main">
+<div class="mobile-progress-strip" id="mobileProgressStrip">
+<span id="mobileScopeText">全部范围</span>
+<span id="mobileStatText">已答 0 · 对 0 · 错 0</span>
+</div>
+<div class="print-only" style="text-align:center;margin-bottom:18px;border-bottom:2px solid #000;padding-bottom:10px;">
+<h2 id="printTitle" style="margin:0 0 6px;">《中国近现代史纲要》练习卷</h2>
+<div id="printSubtitle" style="font-size:10pt;color:#444;"></div>
+</div>
+<div class="toolbar">
+<div class="toolbar-left">
+<label><input type="checkbox" id="chkShuffle" /> 随机打乱题序</label>
+<label><input type="checkbox" id="chkUnanswered" /> <span id="lblUnanswered">仅看未答题目</span></label>
+<label id="lblOrigTag"><input type="checkbox" id="chkShowOrigTag" checked /> 显示原卷标签（原错题/重点）</label>
+<span class="shortcut-hint">快捷键：<b>1/2/3/4</b> 选 A/B/C/D · <b>↑/↓</b> 切题</span>
+</div>
+<div style="display:flex;gap:8px;">
+<button class="btn" id="btnResetScope">重做当前范围</button>
+<button class="btn btn-primary" id="btnSubmitExam" style="display:none;">交卷并评分</button>
+</div>
+</div>
+<div class="paywall-banner" id="paywallBanner">
+<div>
+<h3 id="paywallTitle">🎁 当前为免费试刷预览</h3>
+<p id="paywallDesc">你可以先免费体验本题库交互与解析，登录账号并输入该模块专属一次性兑换码即可解锁全部题目与云端同步。</p>
+</div>
+<button class="btn btn-primary" id="btnPaywallUnlock" type="button">🔑 输入兑换码解锁全库</button>
+</div>
+<div class="wrong-banner" id="wrongBanner" style="display:none;">
+<span id="wrongBannerText"><strong>错题专攻</strong>：可一键清空已选重新作答，或直接切到背题模式看答案背解析。</span>
+<div style="display:flex;flex-wrap:wrap;gap:6px;">
+<button class="btn btn-primary" id="btnRedoWrongList" type="button">🔄 重刷这些错题</button>
+<button class="btn" id="btnStudyWrongList" type="button">📖 背这些错题（看答案）</button>
+<button class="btn" id="btnRefreshWrongList" type="button" style="display:none;">刷新（移除已答对）</button>
+</div>
+</div>
+<div class="study-banner" id="studyBanner" style="display:none;">
+<span><strong>📖 背题模式已开启</strong>：当前范围内所有题目已直接高亮正确答案并展开全部解析（不改动你的做题记录）。</span>
+<button class="btn btn-primary" id="btnBackToPractice" type="button">切回刷题模式</button>
+</div>
+<div class="exam-banner" id="examBanner" style="display:none;">
+<span><strong>模考模式已开启</strong>：作答过程中不显示对错与解析，全部选完后点击右侧「交卷并评分」统一批改。</span>
+</div>
+<div class="result-banner" id="resultBanner" style="display:none;">
+<div>
+<div style="font-size:13px;color:var(--muted);">模考交卷成绩</div>
+<div class="result-score" id="resultScore">0 分</div>
+</div>
+<div id="resultDetail" style="font-size:13px;color:var(--ink);"></div>
+<button class="btn btn-primary" id="btnRedoExam">重新模考</button>
+</div>
+<div id="questionContainer"></div>
+<div id="printAnswerKey" class="print-only print-answer-key" style="display:none;"></div>
+</main>
+</div>
+<div class="sheet-modal-backdrop" id="sheetModalBackdrop" role="dialog" aria-modal="true" aria-label="全部答题卡">
+<div class="sheet-modal">
+<div class="sheet-modal-head">
+<strong id="sheetModalTitle" style="color:var(--primary);font-size:15px;">全部答题卡</strong>
+<button class="btn" id="btnCloseSheetModal" type="button">关闭</button>
+</div>
+<div class="sheet-modal-grid" id="sheetModalGrid"></div>
+</div>
+</div>
+<div class="modal-backdrop" id="authModalBackdrop" role="dialog" aria-modal="true">
+<div class="auth-modal">
+<div class="auth-modal-head">
+<h2 id="authModalTitle">账号登录 / 激活兑换码</h2>
+<button class="btn" id="btnCloseAuthModal" type="button">关闭</button>
+</div>
+<div id="guestAuthView">
+<div class="auth-tabs">
+<button class="auth-tab active" data-auth-tab="login" type="button">登录已有账号</button>
+<button class="auth-tab" data-auth-tab="register" type="button">3秒注册新账号</button>
+</div>
+<div class="form-group">
+<label for="inpUsername">账号（建议填手机号或常用昵称，3~32位）</label>
+<input class="form-input" id="inpUsername" type="text" autocomplete="username" placeholder="例如：13800138000 或 zhangsan" />
+</div>
+<div class="form-group">
+<label for="inpPassword">密码（至少 6 位，请牢记以便在第二台设备登录）</label>
+<input class="form-input" id="inpPassword" type="password" autocomplete="current-password" placeholder="请输入 6 位以上密码" />
+</div>
+<div class="form-msg" id="authFormMsg"></div>
+<button class="btn btn-primary" id="btnSubmitAuth" type="button" style="width:100%;padding:10px;font-size:14.5px;font-weight:700;">立即登录</button>
+<p style="font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.6;">
+说明：每个账号可绑定<strong>任意 2 台设备</strong>（如 1 台手机 + 1 台电脑），登录后手机电脑刷题进度自动云同步，兑换码用完即永久失效。
+</p>
+</div>
+<div id="loggedAuthView" style="display:none;">
+<div style="display:flex;align-items:center;justify-content:space-between;background:var(--surface-soft);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px;">
+<div>
+<div style="font-weight:700;font-size:14px;color:var(--ink);">👤 <span id="lblLoggedUser"></span></div>
+<div style="font-size:12px;color:var(--muted);">已绑定设备：<span id="lblDeviceCount">1/2</span> 台</div>
+</div>
+<button class="btn btn-danger" id="btnLogout" type="button">退出登录</button>
+</div>
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px;">三科独立解锁状态</div>
+<div class="unlock-grid">
+<div class="unlock-chip" id="chipHistory">📚 近代史单选<br/><span id="chipHistorySt">未解锁</span></div>
+<div class="unlock-chip" id="chipEssay">🧠 大题导图<br/><span id="chipEssaySt">未解锁</span></div>
+<div class="unlock-chip" id="chipEcon">📈 微观经济<br/><span id="chipEconSt">未解锁</span></div>
+</div>
+<div class="form-group">
+<label for="inpRedeemCode">输入一次性兑换码（分模块单独核销，用完即失效）</label>
+<div style="display:flex;gap:8px;">
+<input class="form-input" id="inpRedeemCode" type="text" placeholder="HS- / HM- / EC- 开头卡密" style="text-transform:uppercase;font-family:monospace;font-weight:700;" />
+<button class="btn btn-primary" id="btnDoRedeem" type="button" style="flex-shrink:0;padding:0 16px;font-weight:700;">核销</button>
+</div>
+</div>
+<div class="form-msg" id="redeemFormMsg"></div>
+<div id="buyHintBox" style="font-size:12px;color:var(--muted);background:var(--surface-soft);border-radius:8px;padding:8px 10px;margin-bottom:12px;line-height:1.5;"></div>
+<div style="border-top:1px dashed var(--border);padding-top:10px;">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);">已绑定设备管理（最多 2 台，自助解绑每 7 天限 1 次）</div>
+<div class="device-list" id="deviceListBox"></div>
+</div>
+</div>
+</div>
+</div>
+<script src="./app_1.js"></script>
+<script src="./app_2.js"></script>
+</body>
+</html>
