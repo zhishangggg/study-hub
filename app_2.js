@@ -1,0 +1,594 @@
+function getCurrentSubjectQuestions() {
+return QUESTIONS_BY_SUBJECT[state.subject] || [];
+}
+function getBaseScopeQuestions() {
+const all = getCurrentSubjectQuestions();
+if (state.scope === "all") return all.slice();
+if (state.scope === "wrong") return all.filter(q => state.wrongSet[q.uid] || state.wrongViewKeep[q.uid]);
+if (state.scope === "orig_wrong") return all.filter(q => q.origTag === "原错题");
+if (state.scope === "mcq_only") return all.filter(q => q.type === "mcq");
+if (state.scope === "calc_only") return all.filter(q => q.type === "calc");
+if (state.scope === "mastered") return all.filter(q => state.answers[q.uid] === "SELF_OK");
+if (state.scope === "unmastered") return all.filter(q => state.answers[q.uid] !== "SELF_OK");
+if (state.scope.startsWith("ch")) {
+const cid = parseInt(state.scope.slice(2), 10);
+return all.filter(q => q.chapterId === cid);
+}
+return all.slice();
+}
+function getDisplayQuestions() {
+let list = getBaseScopeQuestions();
+if (state.onlyUnanswered) {
+list = list.filter(q => state.subject === "essay" ? state.answers[q.uid] !== "SELF_OK" : !state.answers[q.uid]);
+}
+if (state.shuffle) {
+const allSubj = getCurrentSubjectQuestions();
+if (!state.shuffleOrders[state.subject] || state.shuffleOrders[state.subject].length !== allSubj.length) {
+state.shuffleOrders[state.subject] = allSubj.map(q => q.uid).sort(() => Math.random() - 0.5);
+}
+const orderMap = new Map(state.shuffleOrders[state.subject].map((u, i) => [u, i]));
+list.sort((a, b) => (orderMap.get(a.uid) ?? 0) - (orderMap.get(b.uid) ?? 0));
+}
+return list;
+}
+function getScopeName() {
+const subj = SUBJECTS[state.subject];
+if (state.scope === "all") return `全部 ${subj.chapters.length} 章`;
+if (state.scope === "wrong") return state.subject === "history" ? "历史错题本" : (state.subject === "essay" ? "重点再背大题" : "经济学错题本");
+if (state.scope === "orig_wrong") return "原卷历史错题";
+if (state.scope === "mcq_only") return "仅单项选择题";
+if (state.scope === "calc_only") return "仅计算题大题";
+if (state.scope === "mastered") return "已背熟大题";
+if (state.scope === "unmastered") return "未背熟大题";
+const cid = parseInt(state.scope.slice(2), 10);
+const ch = subj.chapters.find(c => c.id === cid);
+return ch ? `第 ${cid} 章` : "全部";
+}
+function renderSubjectChrome() {
+document.body.dataset.subject = state.subject;
+const subj = SUBJECTS[state.subject];
+const isEssay = state.subject === "essay";
+document.title = `${subj.shortName} · 多科刷题与思维导图`;
+document.getElementById("printTitle").textContent = subj.printTitle;
+document.getElementById("lblOrigTag").style.display = state.subject === "history" ? "inline-flex" : "none";
+document.getElementById("quizModeTabs").style.display = isEssay ? "none" : "flex";
+document.getElementById("essayModeTabs").style.display = isEssay ? "flex" : "none";
+document.getElementById("lblStat1").textContent = isEssay ? "已标记" : "已答";
+document.getElementById("lblStat2").textContent = isEssay ? "已背熟" : "答对";
+document.getElementById("lblStat3").textContent = isEssay ? "重点再背" : "答错";
+document.getElementById("sheetCardTitleText").textContent = isEssay ? "大题目录" : "答题卡";
+document.getElementById("btnExpandSheet").textContent = isEssay ? "全屏目录" : "展开全卡";
+document.getElementById("btnEdgeSheet").textContent = isEssay ? "大题目录" : "答题卡";
+const drawerSheetTab = document.querySelector('[data-drawer-tab="sheet"]');
+if (drawerSheetTab) drawerSheetTab.textContent = isEssay ? "大题目录" : "答题卡";
+document.getElementById("lblUnanswered").textContent = isEssay ? "仅看未背熟" : "仅看未答题目";
+document.getElementById("btnResetScope").textContent = isEssay ? "重置本范围标记" : "重做当前范围";
+document.querySelectorAll(".subject-tab").forEach(btn => {
+btn.classList.toggle("active", btn.dataset.subject === state.subject);
+});
+updateThemeColor();
+if (typeof updateAuthUI === 'function') updateAuthUI();
+}
+function renderSidebar() {
+const listEl = document.getElementById("chapterList");
+const subj = SUBJECTS[state.subject];
+const allSubj = getCurrentSubjectQuestions();
+const wrongCount = allSubj.filter(q => state.wrongSet[q.uid]).length;
+let items = [];
+if (state.subject === "history") {
+const origWrongCount = allSubj.filter(q => q.origTag === "原错题").length;
+items = [
+{ key: "all", label: `全部 ${subj.chapters.length} 章练习`, count: allSubj.length },
+{ key: "wrong", label: "历史错题本（含原错题）", count: wrongCount },
+{ key: "orig_wrong", label: "原 PDF 错题专项", count: origWrongCount },
+];
+} else if (state.subject === "essay") {
+const masteredCount = allSubj.filter(q => state.answers[q.uid] === "SELF_OK").length;
+const unmasteredCount = allSubj.length - masteredCount;
+items = [
+{ key: "all", label: "全部 7 章大题导图", count: allSubj.length },
+{ key: "wrong", label: "🔥 重点再背（生疏本）", count: wrongCount },
+{ key: "unmastered", label: "⏳ 尚未背熟", count: unmasteredCount },
+{ key: "mastered", label: "✅ 已背熟", count: masteredCount },
+];
+} else {
+const mcqCount = allSubj.filter(q => q.type === "mcq").length;
+const calcCount = allSubj.filter(q => q.type === "calc").length;
+items = [
+{ key: "all", label: "全部 6 章练习", count: allSubj.length },
+{ key: "wrong", label: "经济学错题本", count: wrongCount },
+{ key: "mcq_only", label: "仅单项选择题", count: mcqCount },
+{ key: "calc_only", label: "仅计算题（大题）", count: calcCount },
+];
+}
+subj.chapters.forEach(ch => {
+const chLabel = `第${CN_NUMS[ch.id - 1]}章`;
+const sub = ch.title.replace(/^第[一二三四五六七八九十]章\s*/, "").replace(/（.*）/, "");
+items.push({
+key: `ch${ch.id}`,
+label: chLabel,
+sub,
+count: ch.questions.length
+});
+});
+listEl.innerHTML = items.map(it => `
+<button class="ch-item ${state.scope === it.key ? "active" : ""}" data-scope="${it.key}">
+<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${it.sub ? it.label + " " + it.sub : it.label}">
+${it.label}${it.sub ? ` · ${it.sub}` : ""}
+</span>
+<span class="ch-badge">${it.count}</span>
+</button>
+`).join("");
+listEl.querySelectorAll(".ch-item").forEach(btn => {
+btn.addEventListener("click", () => {
+state.scope = btn.dataset.scope;
+state.examSubmitted = false;
+state.wrongViewKeep = {};
+closeMobileDrawer();
+renderAll();
+window.scrollTo({ top: 0, behavior: "smooth" });
+});
+});
+const scopeQs = getBaseScopeQuestions();
+let answered = 0, correct = 0, wrong = 0;
+const reveal = state.mode === "practice" || state.mode === "study" || state.examSubmitted;
+scopeQs.forEach(q => {
+const a = state.answers[q.uid];
+if (a) {
+answered++;
+if (reveal) {
+if (isAnswerCorrect(q, a)) correct++;
+else wrong++;
+}
+}
+});
+document.getElementById("scopeLabel").textContent = `${getScopeName()}（${scopeQs.length}题）`;
+document.getElementById("statAnswered").textContent = answered;
+document.getElementById("statCorrect").textContent = reveal ? correct : "-";
+document.getElementById("statWrong").textContent = reveal ? wrong : "-";
+const mScope = document.getElementById("mobileScopeText");
+const mStat = document.getElementById("mobileStatText");
+if (mScope) mScope.innerHTML = `<strong>${escapeHtml(getScopeName())}</strong>（${scopeQs.length}题）`;
+if (mStat) {
+if (state.subject === "essay") {
+mStat.innerHTML = `<span style="color:var(--ok)">已背熟 <strong>${correct}</strong></span> · <span style="color:var(--bad)">重点 ${wrong}</span>`;
+} else {
+mStat.innerHTML = `已答 <strong>${answered}</strong> · <span style="color:var(--ok)">对 ${reveal ? correct : "-"}</span> · <span style="color:var(--bad)">错 ${reveal ? wrong : "-"}</span>`;
+}
+}
+}
+function escapeHtml(str) {
+return String(str)
+.replace(/&/g, "&amp;")
+.replace(/</g, "&lt;")
+.replace(/>/g, "&gt;")
+.replace(/"/g, "&quot;");
+}
+function renderRichText(raw, uid, bi, ii, isClozeMode) {
+let kIdx = 0;
+return escapeHtml(raw).replace(/\{\{([^}]+)\}\}/g, (_, kw) => {
+const key = `${uid}-b${bi}-i${ii}-k${kIdx++}`;
+if (!isClozeMode) {
+return `<span class="kw-hl">${kw}</span>`;
+}
+const opened = Boolean(state.essayClozeOpen[key]);
+return `<button type="button" class="kw-blank ${opened ? "revealed" : ""}" data-cloze="${key}" data-uid="${uid}">${kw}</button>`;
+});
+}
+function renderQuestions() {
+const qs = getDisplayQuestions();
+const container = document.getElementById("questionContainer");
+const sheetGrid = document.getElementById("sheetGrid");
+const isStudy = state.mode === "study";
+const reveal = state.mode === "practice" || isStudy || state.examSubmitted;
+document.getElementById("sheetCount").textContent = `共 ${qs.length} 题`;
+document.getElementById("printSubtitle").textContent = `范围：${getScopeName()} · 共 ${qs.length} 题`;
+const isEssaySubj = state.subject === "essay";
+const isWrongScope = !isEssaySubj && (state.scope === "wrong" || state.scope === "orig_wrong");
+const wrongBanner = document.getElementById("wrongBanner");
+wrongBanner.style.display = isWrongScope ? "flex" : "none";
+if (isWrongScope) {
+const keepCount = Object.keys(state.wrongViewKeep).length;
+const btnRefresh = document.getElementById("btnRefreshWrongList");
+btnRefresh.style.display = (state.scope === "wrong" && keepCount > 0) ? "inline-block" : "none";
+document.getElementById("btnStudyWrongList").textContent = isStudy ? "✏️ 切回刷题重做" : "📖 背这些错题（看答案）";
+}
+document.getElementById("studyBanner").style.display = (!isEssaySubj && isStudy) ? "flex" : "none";
+document.getElementById("examBanner").style.display = (!isEssaySubj && state.mode === "exam" && !state.examSubmitted) ? "flex" : "none";
+document.getElementById("btnSubmitExam").style.display = (!isEssaySubj && state.mode === "exam" && !state.examSubmitted) ? "inline-block" : "none";
+const resultBanner = document.getElementById("resultBanner");
+if (state.mode === "exam" && state.examSubmitted) {
+const scopeQs = getBaseScopeQuestions();
+let ok = 0, done = 0;
+scopeQs.forEach(q => {
+const a = state.answers[q.uid];
+if (a) {
+done++;
+if (isAnswerCorrect(q, a)) ok++;
+}
+});
+const pct = scopeQs.length ? Math.round((ok / scopeQs.length) * 1000) / 10 : 0;
+document.getElementById("resultScore").textContent = `${pct} 分`;
+document.getElementById("resultDetail").innerHTML = `共 <strong>${scopeQs.length}</strong> 题，已答/自评 <strong>${done}</strong> 题，答对 <strong style="color:var(--ok)">${ok}</strong> 题，答错/未答 <strong style="color:var(--bad)">${scopeQs.length - ok}</strong> 题。`;
+resultBanner.style.display = "flex";
+} else {
+resultBanner.style.display = "none";
+}
+if (qs.length === 0) {
+state.focusedUid = null;
+container.innerHTML = `<div class="empty-state">当前筛选条件下暂无题目。${state.scope === "wrong" ? "（本学科目前没有错题，继续保持！）" : ""}</div>`;
+sheetGrid.innerHTML = "";
+return;
+}
+if (!state.focusedUid || !qs.some(q => q.uid === state.focusedUid)) {
+state.focusedUid = qs[0].uid;
+}
+const modalGrid = document.getElementById("sheetModalGrid");
+const modalTitle = document.getElementById("sheetModalTitle");
+sheetGrid.classList.toggle("essay-index-list", isEssaySubj);
+if (modalGrid) modalGrid.classList.toggle("essay-index-list", isEssaySubj);
+const sheetHtml = qs.map((q, idx) => {
+const a = state.answers[q.uid];
+if (isEssaySubj) {
+let cls = "essay-index-item";
+let icon = "";
+if (a === "SELF_OK") { cls += " correct"; icon = "✅ "; }
+else if (a === "SELF_BAD") { cls += " wrong"; icon = "🔥 "; }
+return `<button class="${cls}" data-jump="${q.uid}" title="${escapeHtml(q.title)}"><span class="essay-index-num">${idx + 1}.</span><span class="essay-index-text">${icon}${escapeHtml(q.title)}</span></button>`;
+}
+let cls = "sheet-dot" + (q.type === "calc" ? " calc-dot" : "");
+if (a) {
+if (reveal) cls += (isAnswerCorrect(q, a) ? " correct" : " wrong");
+else cls += " answered";
+}
+return `<button class="${cls}" data-jump="${q.uid}" title="第 ${idx + 1} 题${q.type === "calc" ? "（计算题）" : ""}">${idx + 1}</button>`;
+}).join("");
+sheetGrid.innerHTML = sheetHtml;
+if (modalGrid) modalGrid.innerHTML = sheetHtml;
+if (modalTitle) {
+modalTitle.textContent = isEssaySubj
+? `${SUBJECTS[state.subject].shortName} · ${getScopeName()} 目录（共 ${qs.length} 题）`
+: `${SUBJECTS[state.subject].shortName} · ${getScopeName()} 答题卡（共 ${qs.length} 题）`;
+}
+sheetGrid.querySelectorAll("[data-jump]").forEach(btn => {
+btn.addEventListener("click", () => {
+closeMobileDrawer();
+setFocusedQuestion(btn.dataset.jump, true);
+});
+});
+if (modalGrid) {
+modalGrid.querySelectorAll("[data-jump]").forEach(btn => {
+btn.addEventListener("click", () => {
+document.getElementById("sheetModalBackdrop").classList.remove("open");
+setFocusedQuestion(btn.dataset.jump, true);
+});
+});
+}
+container.innerHTML = qs.map((q, idx) => {
+const userAns = state.answers[q.uid];
+const isAnswered = Boolean(userAns);
+const isFocused = state.focusedUid === q.uid;
+const origNoStr = (q.origNo && q.type === "mcq") ? ` · 原第${q.origNo}题` : "";
+const chShort = q.chapterTitle.split(" ")[0];
+const inWrong = Boolean(state.wrongSet[q.uid]);
+const pinBtnHtml = `<button class="mini-btn ${inWrong ? "pinned" : ""}" data-pin-wrong="${q.uid}" type="button" title="${inWrong ? "点击移出错题本" : "点击加入错题本"}">${inWrong ? "★ 错题本中" : "+ 加错题本"}</button>`;
+const redoBtnHtml = (isAnswered && !isStudy && !(state.mode === "exam" && state.examSubmitted))
+? `<button class="mini-btn" data-redo-one="${q.uid}" type="button" title="清空本题已选答案重新做">↺ 重做</button>`
+: "";
+if (q.type === "essay") {
+const isCloze = state.essayMode === "cloze";
+const isSkeleton = state.essayMode === "skeleton";
+const statusBadge = userAns === "SELF_OK"
+? `<span class="q-tag" style="background:var(--ok-bg);border-color:#a9dec0;color:var(--ok);">✅ 已背熟</span>`
+: userAns === "SELF_BAD"
+? `<span class="q-tag orig-wrong">🔥 重点再背</span>`
+: `<span class="q-tag">待背诵</span>`;
+const branchesHtml = q.branches.map((br, bi) => {
+const bKey = `${q.uid}-b${bi}`;
+const collapsed = (bKey in state.essayCollapsed) ? state.essayCollapsed[bKey] : isSkeleton;
+const toneCls = `tone-${br.tone || "blue"}`;
+const leavesHtml = br.items.map((it, ii) =>
+`<div class="mm-leaf">${renderRichText(it, q.uid, bi, ii, isCloze)}</div>`
+).join("");
+return `
+<div class="mm-branch ${toneCls} ${collapsed ? "collapsed" : ""}" data-branch-key="${bKey}">
+<button type="button" class="mm-branch-head" data-toggle-branch="${bKey}">
+<span class="mm-branch-title"><span class="mm-branch-dot"></span><span>${escapeHtml(br.label)}</span></span>
+<span class="mm-branch-chev">▾</span>
+</button>
+<div class="mm-leaves">${leavesHtml}</div>
+</div>
+`;
+}).join("");
+const clozeCtrlHtml = isCloze
+? `<button type="button" class="btn" data-essay-reveal-all="${q.uid}">👁 揭晓本题全部空</button>
+<button type="button" class="btn" data-essay-hide-all="${q.uid}">🙈 重新盖住</button>`
+: `<button type="button" class="btn" data-essay-expand-all="${q.uid}">全部展开</button>
+<button type="button" class="btn" data-essay-fold-all="${q.uid}">只看一级主干</button>`;
+return `
+<article class="q-card ${isFocused ? "focused" : ""}" id="card-${q.uid}" data-uid="${q.uid}">
+<div class="q-meta">
+<span>第 ${idx + 1} 题 · ${chShort} 大题 ${q.no}</span>
+<span class="q-meta-right">${statusBadge}</span>
+</div>
+<p class="q-stem">${idx + 1}. ${escapeHtml(q.title)}</p>
+${q.mnemonic ? `<div class="mm-mnemonic">⚡ ${escapeHtml(q.mnemonic)}</div>` : ""}
+<div class="mm-tree">${branchesHtml}</div>
+<div class="mm-footer">
+<div class="mm-footer-left">${clozeCtrlHtml}</div>
+<div class="mm-footer-right">
+<button type="button" class="btn btn-ok ${userAns === "SELF_OK" ? "active" : ""}" data-calc-grade="${q.uid}" data-val="SELF_OK">✅ 已背熟</button>
+<button type="button" class="btn btn-danger ${userAns === "SELF_BAD" ? "active" : ""}" data-calc-grade="${q.uid}" data-val="SELF_BAD">🔥 重点再背</button>
+</div>
+</div>
+</article>
+`;
+}
+if (q.type === "calc") {
+const showSol = isStudy || state.examSubmitted || Boolean(state.revealedCalc[q.uid]);
+const draftVal = state.calcDrafts[q.uid] || "";
+const selfStatusHtml = userAns === "SELF_OK"
+? `<span style="color:var(--ok);font-weight:700;font-size:12.5px;">已自评：做对了</span>`
+: userAns === "SELF_BAD"
+? `<span style="color:var(--bad);font-weight:700;font-size:12.5px;">已记入错题本</span>`
+: "";
+const toggleDisabled = (state.mode === "exam" && !state.examSubmitted);
+const solHtml = showSol ? `
+<div class="calc-solution-box">
+<div style="font-weight:700;color:var(--primary);margin-bottom:6px;">参考解答步骤：</div>
+<div class="calc-solution-steps">${escapeHtml(q.solution)}</div>
+<div class="calc-note"><strong>要点解析：</strong>${escapeHtml(q.note)}</div>
+</div>
+` : "";
+return `
+<article class="q-card ${isFocused ? "focused" : ""}" id="card-${q.uid}" data-uid="${q.uid}">
+<div class="q-meta">
+<span>第 ${idx + 1} 题 · ${chShort} 计算题 ${q.origNo || ""}</span>
+<span class="q-meta-right">
+<span class="q-tag calc-tag">计算大题</span>
+${redoBtnHtml}
+${pinBtnHtml}
+</span>
+</div>
+<p class="q-stem">${idx + 1}. ${escapeHtml(q.stem)}</p>
+${isStudy ? "" : `<textarea class="calc-draft" data-draft="${q.uid}" placeholder="可在此写出计算过程或最终结果（草稿自动保存在本机）...">${escapeHtml(draftVal)}</textarea>`}
+<div class="calc-controls">
+${isStudy
+? `<span style="font-size:12.5px;color:var(--ok);font-weight:600;">📖 背题模式：已自动展开标准解答与要点解析</span>`
+: toggleDisabled
+? `<span style="font-size:12.5px;color:var(--muted);">模考中：交卷后自动展开标准步骤</span>`
+: `<button class="btn btn-primary" data-toggle-sol="${q.uid}">${showSol ? "收起标准步骤" : "查看标准步骤与解析"}</button>
+<button class="btn btn-ok ${userAns === "SELF_OK" ? "active" : ""}" data-calc-grade="${q.uid}" data-val="SELF_OK">✅ 我做对了</button>
+<button class="btn btn-danger ${userAns === "SELF_BAD" ? "active" : ""}" data-calc-grade="${q.uid}" data-val="SELF_BAD">❌ 记入错题本</button>
+${selfStatusHtml}`
+}
+</div>
+${solHtml}
+</article>
+`;
+}
+const showFeedback = isStudy || (reveal && (isAnswered || state.examSubmitted));
+const isRight = userAns === q.answer;
+const tagCls = q.origTag === "原错题" ? "orig-wrong" : (q.origTag ? "orig-key" : "");
+const tagHtml = (state.subject === "history" && state.showOrigTag && q.origTag)
+? `<span class="q-tag ${tagCls}">${q.origTag}</span>`
+: "";
+const optsHtml = q.options.map((opt, oi) => {
+const letter = ["A", "B", "C", "D"][oi];
+let cls = "opt-btn";
+if (showFeedback) {
+if (letter === q.answer) cls += " correct";
+else if (!isStudy && letter === userAns && userAns !== q.answer) cls += " wrong";
+} else if (letter === userAns) {
+cls += " selected";
+}
+return `<button class="${cls}" data-uid="${q.uid}" data-ans="${letter}" ${isStudy ? "disabled" : ""}><span class="kbd-badge">${oi + 1}</span><span>${escapeHtml(opt)}</span></button>`;
+}).join("");
+let fbHtml = "";
+if (showFeedback) {
+let statusText = "";
+let fbCls = "ok";
+if (isStudy) {
+statusText = `正确答案：${q.answer}`;
+fbCls = "ok";
+} else if (!isAnswered) {
+statusText = `未作答 · 正确答案：${q.answer}`;
+fbCls = "bad";
+} else if (isRight) {
+statusText = state.wrongViewKeep[q.uid]
+? `回答正确！答案：${q.answer}（已掌握并移出错题本）`
+: `回答正确！答案：${q.answer}`;
+fbCls = "ok";
+} else {
+statusText = `回答错误（你的选择：${userAns}）· 正确答案：${q.answer}`;
+fbCls = "bad";
+}
+const noteHtml = q.note ? `<div class="note-line">解析：${escapeHtml(q.note)}</div>` : "";
+fbHtml = `<div class="q-feedback ${fbCls}"><div class="ans-line">${statusText}</div>${noteHtml}</div>`;
+}
+return `
+<article class="q-card ${isFocused ? "focused" : ""}" id="card-${q.uid}" data-uid="${q.uid}">
+<div class="q-meta">
+<span>第 ${idx + 1} 题 · ${chShort} 第${q.no}题${origNoStr}</span>
+<span class="q-meta-right">
+${tagHtml}
+${redoBtnHtml}
+${pinBtnHtml}
+</span>
+</div>
+<p class="q-stem">${idx + 1}. ${escapeHtml(q.stem)}</p>
+<div class="q-options">${optsHtml}</div>
+${fbHtml}
+</article>
+`;
+}).join("");
+if (!authState.unlocks[state.subject]) {
+const totals = { history: "431 道全十章单选题与逐题解析", essay: "28 道全七章大题思维导图与挖空背诵", econ: "94 道单选 + 8 道计算题与详细步骤" };
+const prefixes = { history: "HS-", essay: "HM-", econ: "EC-" };
+container.insertAdjacentHTML("beforeend", `
+<div class="paywall-end-card">
+<h3>🔒 以上为免费试刷内容</h3>
+<p>完整版包含 <strong>${totals[state.subject]}</strong>，支持 1/2/3/4 快捷键、错题重刷、手机电脑 2 台设备云同步。<br/>请使用 <strong>${prefixes[state.subject]}</strong> 开头的一次性兑换码解锁本模块。</p>
+<button class="btn btn-primary" id="btnEndUnlock" type="button" style="padding:10px 22px;font-size:14.5px;font-weight:700;">🔑 立即登录 / 核销兑换码解锁</button>
+</div>
+`);
+const endBtn = document.getElementById("btnEndUnlock");
+if (endBtn) endBtn.addEventListener("click", () => openAuthModal());
+}
+container.querySelectorAll(".q-card").forEach(card => {
+card.addEventListener("click", () => {
+if (state.focusedUid !== card.dataset.uid) {
+setFocusedQuestion(card.dataset.uid, false);
+}
+});
+});
+container.querySelectorAll(".opt-btn").forEach(btn => {
+btn.addEventListener("click", e => {
+e.stopPropagation();
+selectOption(btn.dataset.uid, btn.dataset.ans);
+});
+});
+container.querySelectorAll(".calc-draft").forEach(ta => {
+ta.addEventListener("input", () => {
+state.calcDrafts[ta.dataset.draft] = ta.value;
+savePrefs();
+});
+});
+container.querySelectorAll("[data-toggle-sol]").forEach(btn => {
+btn.addEventListener("click", e => {
+e.stopPropagation();
+const uid = btn.dataset.toggleSol;
+state.focusedUid = uid;
+state.revealedCalc[uid] = !state.revealedCalc[uid];
+renderQuestions();
+});
+});
+container.querySelectorAll("[data-pin-wrong]").forEach(btn => {
+btn.addEventListener("click", e => {
+e.stopPropagation();
+const uid = btn.dataset.pinWrong;
+if (state.wrongSet[uid]) {
+delete state.wrongSet[uid];
+if (state.scope === "wrong") state.wrongViewKeep[uid] = true;
+} else {
+state.wrongSet[uid] = true;
+delete state.wrongViewKeep[uid];
+}
+saveState();
+renderSidebar();
+renderQuestions();
+});
+});
+container.querySelectorAll("[data-redo-one]").forEach(btn => {
+btn.addEventListener("click", e => {
+e.stopPropagation();
+const uid = btn.dataset.redoOne;
+delete state.answers[uid];
+delete state.revealedCalc[uid];
+state.focusedUid = uid;
+saveState();
+renderSidebar();
+renderQuestions();
+});
+});
+container.querySelectorAll("[data-toggle-branch]").forEach(btn => {
+btn.addEventListener("click", e => {
+e.stopPropagation();
+const key = btn.dataset.toggleBranch;
+const box = btn.closest(".mm-branch");
+const nowCollapsed = !box.classList.contains("collapsed");
+box.classList.toggle("collapsed", nowCollapsed);
+state.essayCollapsed[key] = nowCollapsed;
+});
+});
+container.querySelectorAll("[data-cloze]").forEach(btn => {
+btn.addEventListener("click", e => {
+e.stopPropagation();
+const key = btn.dataset.cloze;
+const nowOpen = !btn.classList.contains("revealed");
+btn.classList.toggle("revealed", nowOpen);
+if (nowOpen) state.essayClozeOpen[key] = true;
+else delete state.essayClozeOpen[key];
+});
+});
+container.querySelectorAll("[data-essay-reveal-all]").forEach(btn => {
+btn.addEventListener("click", e => {
+e.stopPropagation();
+const uid = btn.dataset.essayRevealAll;
+const card = document.getElementById(`card-${uid}`);
+if (!card) return;
+card.querySelectorAll("[data-cloze]").forEach(b => {
+b.classList.add("revealed");
+state.essayClozeOpen[b.dataset.cloze] = true;
+});
+});
+});
+container.querySelectorAll("[data-essay-hide-all]").forEach(btn => {
+btn.addEventListener("click", e => {
+e.stopPropagation();
+const uid = btn.dataset.essayHideAll;
+const card = document.getElementById(`card-${uid}`);
+if (!card) return;
+card.querySelectorAll("[data-cloze]").forEach(b => {
+b.classList.remove("revealed");
+delete state.essayClozeOpen[b.dataset.cloze];
+});
+});
+});
+container.querySelectorAll("[data-essay-expand-all]").forEach(btn => {
+btn.addEventListener("click", e => {
+e.stopPropagation();
+const uid = btn.dataset.essayExpandAll;
+const card = document.getElementById(`card-${uid}`);
+if (!card) return;
+card.querySelectorAll(".mm-branch").forEach(box => {
+box.classList.remove("collapsed");
+state.essayCollapsed[box.dataset.branchKey] = false;
+});
+});
+});
+container.querySelectorAll("[data-essay-fold-all]").forEach(btn => {
+btn.addEventListener("click", e => {
+e.stopPropagation();
+const uid = btn.dataset.essayFoldAll;
+const card = document.getElementById(`card-${uid}`);
+if (!card) return;
+card.querySelectorAll(".mm-branch").forEach(box => {
+box.classList.add("collapsed");
+state.essayCollapsed[box.dataset.branchKey] = true;
+});
+});
+});
+container.querySelectorAll("[data-calc-grade]").forEach(btn => {
+btn.addEventListener("click", e => {
+e.stopPropagation();
+const uid = btn.dataset.calcGrade;
+const val = btn.dataset.val;
+state.focusedUid = uid;
+state.answers[uid] = val;
+state.revealedCalc[uid] = true;
+if (val === "SELF_BAD") {
+state.wrongSet[uid] = true;
+delete state.wrongViewKeep[uid];
+} else {
+if (state.scope === "wrong" && state.wrongSet[uid]) state.wrongViewKeep[uid] = true;
+delete state.wrongSet[uid];
+}
+saveState();
+renderSidebar();
+renderQuestions();
+});
+});
+const keyEl = document.getElementById("printAnswerKey");
+const mcqParts = [];
+const calcParts = [];
+qs.forEach((q, idx) => {
+if (q.type === "mcq") mcqParts.push(`${idx + 1}.${q.answer}`);
+else calcParts.push(`<div style="margin:10px 0;white-space:pre-line;font-size:10pt;"><strong>第 ${idx + 1} 题（计算题）参考解答：</strong>\n${escapeHtml(q.solution)}</div>`);
+});
+const keyRows = [];
+for (let i = 0; i < mcqParts.length; i += 10) {
+keyRows.push(`<p style="margin:6px 0;font-family:monospace;font-size:10.5pt;">${mcqParts.slice(i, i + 10).join(" &nbsp;&nbsp; ")}</p>`);
+}
+keyEl.innerHTML = `<h3 style="border-bottom:1px solid #000;padding-bottom:6px;">参考答案（${SUBJECTS[state.subject].shortName} · ${getScopeName()}，共 ${qs.length} 题）</h3>${keyRows.join("")}${calcParts.join("")}`;
+}
