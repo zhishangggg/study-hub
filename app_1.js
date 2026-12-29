@@ -52,24 +52,24 @@ if (q.origTag === "原错题") set[q.uid] = true;
 return set;
 }
 let state = {
-subject: "history",  // "history" | "essay" | "econ"
-mode: "practice",    // "practice" | "study" | "exam"
-essayMode: "map",    // "map" | "skeleton" | "cloze"
-scope: "all",        // "all" | "wrong" | "orig_wrong" | "mcq_only" | "calc_only" | "mastered" | "unmastered" | "ch1".."ch10"
+subject: "history",
+mode: "practice",
+essayMode: "map",
+scope: "all",
 shuffle: false,
 onlyUnanswered: false,
 showOrigTag: true,
 examSubmitted: false,
-answers: {},         // uid -> "A"|"B"|"C"|"D"|"SELF_OK"|"SELF_BAD"
+answers: {},
 wrongSet: buildDefaultWrongSet(),
 updatedAt: 0,
 shuffleOrders: { history: [], essay: [], econ: [] },
 focusedUid: null,
-revealedCalc: {},    // uid -> true
-calcDrafts: {},      // uid -> text
-wrongViewKeep: {},   // uid -> true
-essayCollapsed: {},  // `${uid}-b${bi}` -> boolean (overrides skeleton default)
-essayClozeOpen: {}   // `${uid}-b${bi}-i${ii}-k${ki}` -> true
+revealedCalc: {},
+calcDrafts: {},
+wrongViewKeep: {},
+essayCollapsed: {},
+essayClozeOpen: {}
 };
 const AUTH_KEY = "study_cloud_auth_v1";
 const DEVICE_KEY = "study_cloud_device_id_v1";
@@ -233,12 +233,25 @@ function updateAuthUI() {
 const isLogged = Boolean(authState.token);
 const btnAcct = document.getElementById("btnOpenAccount");
 if (btnAcct) btnAcct.textContent = isLogged ? `👤 ${authState.username}` : "👤 登录/注册";
+const btnHomeLogin = document.getElementById("btnHomeLogin");
+if (btnHomeLogin) btnHomeLogin.textContent = isLogged ? `👤 ${authState.username}` : "登录";
 const bH = document.getElementById("tabBadgeHistory");
 const bE = document.getElementById("tabBadgeEssay");
 const bC = document.getElementById("tabBadgeEcon");
 if (bH) bH.textContent = (authState.unlocks.history ? "✅ " : "🔒 ") + "431";
 if (bE) bE.textContent = (authState.unlocks.essay ? "✅ " : "🔒 ") + "28";
 if (bC) bC.textContent = (authState.unlocks.econ ? "✅ " : "🔒 ") + "102";
+[
+["homeBadgeHistory", authState.unlocks.history, "🔒 试刷"],
+["homeBadgeEssay", authState.unlocks.essay, "🔒 试看"],
+["homeBadgeEcon", authState.unlocks.econ, "🔒 试刷"]
+].forEach(([id, ok, lockedText]) => {
+const el = document.getElementById(id);
+if (el) {
+el.textContent = ok ? "✅ 已解锁" : lockedText;
+el.classList.toggle("unlocked", ok);
+}
+});
 const unlockedNow = Boolean(authState.unlocks[state.subject]);
 const pw = document.getElementById("paywallBanner");
 if (pw) {

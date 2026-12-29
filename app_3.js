@@ -1,5 +1,10 @@
 function renderAll() {
 renderSubjectChrome();
+if (document.body.classList.contains("view-home")) {
+document.title = "期末速成 · Study Hub — 高校期末刷题与思维导图平台";
+} else {
+document.title = `${SUBJECTS[state.subject].shortName} · 期末速成 Study Hub`;
+}
 document.querySelectorAll("#quizModeTabs .mode-btn").forEach(b => {
 b.classList.toggle("active", b.dataset.mode === state.mode);
 });
@@ -175,6 +180,7 @@ renderSidebar();
 renderQuestions();
 }
 document.addEventListener("keydown", e => {
+if (document.body.classList.contains("view-home")) return;
 if (e.ctrlKey || e.metaKey || e.altKey) return;
 const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
 if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
@@ -304,6 +310,7 @@ state.subject = r.unlocked_module;
 state.scope = "all";
 savePrefs();
 await bootstrapCloudSession();
+if (document.body.classList.contains("view-home")) enterPractice(r.unlocked_module, "all");
 });
 if (/MicroMessenger|QQ\//i.test(navigator.userAgent || "")) {
 const g = document.getElementById("wxGuard");
@@ -319,9 +326,49 @@ let lastMobileScrollY = window.scrollY || 0;
 function updateThemeColor() {
 const meta = document.getElementById("metaThemeColor");
 if (!meta) return;
+if (document.body.classList.contains("view-home")) {
+meta.setAttribute("content", "#eff8f3");
+return;
+}
 const isMobile = window.innerWidth <= 900;
 meta.setAttribute("content", (isMobile && mobileHeaderHidden) ? "#f6f5f0" : (SUBJECT_THEME_COLORS[state.subject] || "#1d3b66"));
 }
+function enterHome() {
+document.body.classList.add("view-home");
+closeMobileDrawer();
+setMobileHeaderHidden(false);
+document.title = "期末速成 · Study Hub — 高校期末刷题与思维导图平台";
+updateThemeColor();
+if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+window.scrollTo({ top: 0, behavior: "instant" });
+}
+function enterPractice(subj, scope) {
+if (subj && (subj === "history" || subj === "essay" || subj === "econ")) {
+state.subject = subj;
+}
+if (scope) {
+state.scope = scope;
+state.examSubmitted = false;
+state.wrongViewKeep = {};
+}
+document.body.classList.remove("view-home");
+savePrefs();
+renderAll();
+syncHeaderHeight();
+updateThemeColor();
+window.scrollTo({ top: 0, behavior: "instant" });
+}
+document.getElementById("btnHomeStart").addEventListener("click", () => enterPractice(state.subject, null));
+document.getElementById("btnHomeRedeem").addEventListener("click", openAuthModal);
+document.getElementById("btnHomeRedeemIcon").addEventListener("click", openAuthModal);
+document.getElementById("btnHomeLogin").addEventListener("click", openAuthModal);
+document.getElementById("btnBackHome").addEventListener("click", enterHome);
+document.querySelectorAll("[data-home-enter]").forEach(btn => {
+btn.addEventListener("click", () => enterPractice(btn.dataset.homeEnter, "all"));
+});
+document.querySelectorAll("[data-home-wrong]").forEach(btn => {
+btn.addEventListener("click", () => enterPractice(state.subject === "essay" ? "history" : state.subject, "wrong"));
+});
 function setMobileHeaderHidden(hidden) {
 const isMobile = window.innerWidth <= 900;
 const next = isMobile ? hidden : false;
@@ -408,6 +455,13 @@ document.getElementById("sheetModalBackdrop").classList.remove("open");
 loadState();
 updateAuthUI();
 renderAll();
+const initHash = (location.hash || "").replace(/^#/, "");
+if (initHash === "practice" || initHash === "history" || initHash === "essay" || initHash === "econ") {
+enterPractice(initHash === "practice" ? state.subject : initHash, "all");
+} else {
+document.title = "期末速成 · Study Hub — 高校期末刷题与思维导图平台";
+updateThemeColor();
+}
 syncHeaderHeight();
 if (isSupabaseConfigured()) {
 bootstrapCloudSession();
