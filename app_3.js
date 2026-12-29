@@ -1,0 +1,422 @@
+function renderAll() {
+renderSubjectChrome();
+document.querySelectorAll("#quizModeTabs .mode-btn").forEach(b => {
+b.classList.toggle("active", b.dataset.mode === state.mode);
+});
+document.querySelectorAll("#essayModeTabs .mode-btn").forEach(b => {
+b.classList.toggle("active", b.dataset.essayMode === state.essayMode);
+});
+renderSidebar();
+renderQuestions();
+}
+document.querySelectorAll(".subject-tab").forEach(btn => {
+btn.addEventListener("click", () => {
+const nextSubj = btn.dataset.subject;
+if (nextSubj === state.subject) return;
+state.subject = nextSubj;
+state.scope = "all";
+state.examSubmitted = false;
+state.focusedUid = null;
+savePrefs();
+renderAll();
+window.scrollTo({ top: 0, behavior: "smooth" });
+});
+});
+document.querySelectorAll("#quizModeTabs .mode-btn").forEach(btn => {
+btn.addEventListener("click", () => {
+state.mode = btn.dataset.mode;
+state.examSubmitted = false;
+renderAll();
+});
+});
+document.querySelectorAll("#essayModeTabs .mode-btn").forEach(btn => {
+btn.addEventListener("click", () => {
+state.essayMode = btn.dataset.essayMode;
+state.essayCollapsed = {};
+state.essayClozeOpen = {};
+savePrefs();
+renderAll();
+});
+});
+document.getElementById("chkShuffle").addEventListener("change", e => {
+state.shuffle = e.target.checked;
+if (state.shuffle) {
+const allSubj = getCurrentSubjectQuestions();
+state.shuffleOrders[state.subject] = allSubj.map(q => q.uid).sort(() => Math.random() - 0.5);
+}
+renderQuestions();
+});
+document.getElementById("chkUnanswered").addEventListener("change", e => {
+state.onlyUnanswered = e.target.checked;
+renderQuestions();
+});
+document.getElementById("chkShowOrigTag").addEventListener("change", e => {
+state.showOrigTag = e.target.checked;
+renderQuestions();
+});
+document.getElementById("btnSubmitExam").addEventListener("click", () => {
+const scopeQs = getBaseScopeQuestions();
+scopeQs.forEach(q => {
+if (q.type === "mcq") {
+const a = state.answers[q.uid];
+if (a && a !== q.answer) state.wrongSet[q.uid] = true;
+else if (a && a === q.answer) delete state.wrongSet[q.uid];
+} else {
+state.revealedCalc[q.uid] = true;
+}
+});
+state.examSubmitted = true;
+saveState();
+renderAll();
+window.scrollTo({ top: 0, behavior: "smooth" });
+});
+document.getElementById("btnRedoExam").addEventListener("click", () => {
+const scopeQs = getBaseScopeQuestions();
+scopeQs.forEach(q => {
+delete state.answers[q.uid];
+delete state.revealedCalc[q.uid];
+});
+state.examSubmitted = false;
+saveState();
+renderAll();
+});
+document.getElementById("btnResetScope").addEventListener("click", () => {
+const scopeQs = getBaseScopeQuestions();
+if (!confirm(`确定清空「${SUBJECTS[state.subject].shortName} · ${getScopeName()}」的作答记录并重新开始吗？`)) return;
+scopeQs.forEach(q => {
+delete state.answers[q.uid];
+delete state.revealedCalc[q.uid];
+});
+state.examSubmitted = false;
+saveState();
+renderAll();
+});
+document.getElementById("btnReset").addEventListener("click", () => {
+const subjName = SUBJECTS[state.subject].shortName;
+const extraMsg = state.subject === "history" ? "（历史错题本将恢复为原 48 道错题，不影响经济学进度）" : "（不影响中国近现代史纲要进度）";
+if (!confirm(`确定清空「${subjName}」的全部作答进度与错题本吗？${extraMsg}`)) return;
+getCurrentSubjectQuestions().forEach(q => {
+delete state.answers[q.uid];
+delete state.wrongSet[q.uid];
+delete state.revealedCalc[q.uid];
+if (state.subject === "history" && q.origTag === "原错题") {
+state.wrongSet[q.uid] = true;
+}
+});
+state.examSubmitted = false;
+saveState();
+renderAll();
+});
+document.getElementById("btnPrintBlank").addEventListener("click", () => {
+document.getElementById("printAnswerKey").style.display = "none";
+window.print();
+});
+document.getElementById("btnPrintWithKey").addEventListener("click", () => {
+document.getElementById("printAnswerKey").style.display = "block";
+window.print();
+});
+function setFocusedQuestion(uid, shouldScroll) {
+state.focusedUid = uid;
+document.querySelectorAll(".q-card").forEach(el => {
+el.classList.toggle("focused", el.dataset.uid === uid);
+});
+if (shouldScroll) {
+const el = document.getElementById(`card-${uid}`);
+if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+}
+document.getElementById("btnRedoWrongList").addEventListener("click", () => {
+state.wrongViewKeep = {};
+const scopeQs = getBaseScopeQuestions();
+scopeQs.forEach(q => {
+delete state.answers[q.uid];
+delete state.revealedCalc[q.uid];
+});
+state.mode = "practice";
+state.examSubmitted = false;
+saveState();
+renderAll();
+window.scrollTo({ top: 0, behavior: "smooth" });
+});
+document.getElementById("btnStudyWrongList").addEventListener("click", () => {
+state.mode = (state.mode === "study") ? "practice" : "study";
+state.examSubmitted = false;
+renderAll();
+});
+document.getElementById("btnRefreshWrongList").addEventListener("click", () => {
+state.wrongViewKeep = {};
+renderAll();
+});
+document.getElementById("btnBackToPractice").addEventListener("click", () => {
+state.mode = "practice";
+state.examSubmitted = false;
+renderAll();
+});
+function selectOption(uid, chosen) {
+if (state.mode === "study") return;
+if (state.mode === "exam" && state.examSubmitted) return;
+const q = QUESTION_MAP[uid];
+if (!q || q.type !== "mcq") return;
+state.focusedUid = uid;
+state.answers[uid] = chosen;
+if (state.mode === "practice") {
+if (chosen !== q.answer) {
+state.wrongSet[uid] = true;
+delete state.wrongViewKeep[uid];
+} else {
+if (state.scope === "wrong" && state.wrongSet[uid]) {
+state.wrongViewKeep[uid] = true;
+}
+delete state.wrongSet[uid];
+}
+}
+saveState();
+renderSidebar();
+renderQuestions();
+}
+document.addEventListener("keydown", e => {
+if (e.ctrlKey || e.metaKey || e.altKey) return;
+const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+const qs = getDisplayQuestions();
+if (!qs.length) return;
+const keyToIdx = { "1": 0, "2": 1, "3": 2, "4": 3 };
+const codeToIdx = {
+"Digit1": 0, "Digit2": 1, "Digit3": 2, "Digit4": 3,
+"Numpad1": 0, "Numpad2": 1, "Numpad3": 2, "Numpad4": 3
+};
+const optIdx = (e.key in keyToIdx) ? keyToIdx[e.key] : (e.code in codeToIdx ? codeToIdx[e.code] : -1);
+if (optIdx >= 0) {
+const uid = state.focusedUid && qs.some(q => q.uid === state.focusedUid)
+? state.focusedUid
+: qs[0].uid;
+const q = QUESTION_MAP[uid];
+if (q && q.type === "mcq" && optIdx < q.options.length) {
+e.preventDefault();
+selectOption(uid, ["A", "B", "C", "D"][optIdx]);
+}
+return;
+}
+if (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === "Enter") {
+e.preventDefault();
+const idx = qs.findIndex(q => q.uid === state.focusedUid);
+const nextIdx = idx < 0 ? 0 : Math.min(qs.length - 1, idx + 1);
+setFocusedQuestion(qs[nextIdx].uid, true);
+} else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+e.preventDefault();
+const idx = qs.findIndex(q => q.uid === state.focusedUid);
+const prevIdx = idx <= 0 ? 0 : idx - 1;
+setFocusedQuestion(qs[prevIdx].uid, true);
+}
+});
+function openAuthModal() {
+document.getElementById("authFormMsg").className = "form-msg";
+document.getElementById("redeemFormMsg").className = "form-msg";
+updateAuthUI();
+document.getElementById("authModalBackdrop").classList.add("open");
+}
+function closeAuthModal() {
+document.getElementById("authModalBackdrop").classList.remove("open");
+}
+document.getElementById("btnOpenAccount").addEventListener("click", openAuthModal);
+document.getElementById("btnOpenRedeem").addEventListener("click", openAuthModal);
+document.getElementById("btnPaywallUnlock").addEventListener("click", openAuthModal);
+document.getElementById("btnCloseAuthModal").addEventListener("click", closeAuthModal);
+document.getElementById("authModalBackdrop").addEventListener("click", e => {
+if (e.target === e.currentTarget) closeAuthModal();
+});
+document.querySelectorAll("[data-auth-tab]").forEach(btn => {
+btn.addEventListener("click", () => {
+authState.authTab = btn.dataset.authTab;
+document.querySelectorAll("[data-auth-tab]").forEach(b => b.classList.toggle("active", b === btn));
+document.getElementById("btnSubmitAuth").textContent = authState.authTab === "login" ? "立即登录" : "创建账号并登录";
+document.getElementById("authFormMsg").className = "form-msg";
+});
+});
+document.getElementById("btnSubmitAuth").addEventListener("click", async () => {
+const u = document.getElementById("inpUsername").value.trim();
+const p = document.getElementById("inpPassword").value;
+const msg = document.getElementById("authFormMsg");
+msg.className = "form-msg";
+if (!u || !p) {
+msg.textContent = "请填写账号和密码";
+msg.className = "form-msg err";
+return;
+}
+const btn = document.getElementById("btnSubmitAuth");
+btn.disabled = true;
+const fn = authState.authTab === "login" ? "api_login" : "api_register";
+const r = await rpcCall(fn, {
+p_username: u,
+p_password: p,
+p_device_id: getOrCreateDeviceId(),
+p_device_name: getDeviceFriendlyName()
+});
+btn.disabled = false;
+if (!r.ok) {
+msg.textContent = r.error || "操作失败，请检查网络或配置";
+msg.className = "form-msg err";
+return;
+}
+authState.token = r.token;
+authState.username = r.user.username;
+saveAuthLocal();
+document.getElementById("inpPassword").value = "";
+await bootstrapCloudSession();
+});
+document.getElementById("btnLogout").addEventListener("click", () => {
+if (!confirm("确定退出当前账号吗？（不会解绑本机名额，下次可直接重新登录）")) return;
+authState.token = "";
+authState.username = "";
+authState.devices = [];
+saveAuthLocal();
+applyUnlocksAndBanks({ history: false, essay: false, econ: false }, {});
+setSyncBadge("", "试刷模式");
+updateAuthUI();
+});
+document.getElementById("btnDoRedeem").addEventListener("click", async () => {
+const code = document.getElementById("inpRedeemCode").value.trim().toUpperCase();
+const msg = document.getElementById("redeemFormMsg");
+msg.className = "form-msg";
+if (!code) {
+msg.textContent = "请输入兑换码";
+msg.className = "form-msg err";
+return;
+}
+const btn = document.getElementById("btnDoRedeem");
+btn.disabled = true;
+const r = await rpcCall("api_redeem_code", {
+p_token: authState.token,
+p_device_id: getOrCreateDeviceId(),
+p_code: code
+});
+btn.disabled = false;
+if (!r.ok) {
+msg.textContent = r.error || "兑换失败";
+msg.className = "form-msg err";
+return;
+}
+const modLabel = { history: "📚 近代史单选（431题）", essay: "🧠 历史大题导图（28题）", econ: "📈 微观经济学（102题）" }[r.unlocked_module] || r.unlocked_module;
+msg.textContent = `🎉 核销成功！已永久解锁【${modLabel}】，该兑换码已自动失效。`;
+msg.className = "form-msg ok";
+document.getElementById("inpRedeemCode").value = "";
+state.subject = r.unlocked_module;
+state.scope = "all";
+savePrefs();
+await bootstrapCloudSession();
+});
+if (/MicroMessenger|QQ\//i.test(navigator.userAgent || "")) {
+const g = document.getElementById("wxGuard");
+if (g) g.style.display = "block";
+}
+const SUBJECT_THEME_COLORS = {
+history: "#1d3b66",
+essay: "#8b2635",
+econ: "#0f5c52"
+};
+let mobileHeaderHidden = false;
+let lastMobileScrollY = window.scrollY || 0;
+function updateThemeColor() {
+const meta = document.getElementById("metaThemeColor");
+if (!meta) return;
+const isMobile = window.innerWidth <= 900;
+meta.setAttribute("content", (isMobile && mobileHeaderHidden) ? "#f6f5f0" : (SUBJECT_THEME_COLORS[state.subject] || "#1d3b66"));
+}
+function setMobileHeaderHidden(hidden) {
+const isMobile = window.innerWidth <= 900;
+const next = isMobile ? hidden : false;
+if (mobileHeaderHidden === next) return;
+mobileHeaderHidden = next;
+const hdr = document.getElementById("stickyHeader");
+if (hdr) hdr.classList.toggle("mobile-hidden", next);
+syncHeaderHeight();
+updateThemeColor();
+}
+function syncHeaderHeight() {
+const hdr = document.getElementById("stickyHeader");
+if (!hdr) return;
+const h = hdr.offsetHeight;
+const isMobile = window.innerWidth <= 900;
+document.documentElement.style.setProperty("--header-h", h + "px");
+document.documentElement.style.setProperty("--visible-header-h", (isMobile && mobileHeaderHidden) ? "0px" : h + "px");
+}
+window.addEventListener("scroll", () => {
+if (window.innerWidth > 900) {
+if (mobileHeaderHidden) setMobileHeaderHidden(false);
+return;
+}
+const curY = Math.max(0, window.scrollY || 0);
+const delta = curY - lastMobileScrollY;
+if (curY <= 36) {
+setMobileHeaderHidden(false);
+} else if (delta > 8 && curY > 80) {
+setMobileHeaderHidden(true);
+} else if (delta < -6) {
+setMobileHeaderHidden(false);
+}
+lastMobileScrollY = curY;
+}, { passive: true });
+window.addEventListener("resize", () => {
+if (window.innerWidth > 900 && mobileHeaderHidden) setMobileHeaderHidden(false);
+syncHeaderHeight();
+});
+if (typeof ResizeObserver !== "undefined") {
+const hdr = document.getElementById("stickyHeader");
+if (hdr) new ResizeObserver(syncHeaderHeight).observe(hdr);
+}
+function openMobileDrawer(tab) {
+const drawer = document.getElementById("sidebarDrawer");
+const backdrop = document.getElementById("mobileDrawerBackdrop");
+if (!drawer || !backdrop) return;
+drawer.dataset.mobileTab = tab;
+drawer.classList.add("drawer-open");
+backdrop.classList.add("open");
+document.querySelectorAll(".drawer-switch-btn").forEach(b => {
+b.classList.toggle("active", b.dataset.drawerTab === tab);
+});
+}
+function closeMobileDrawer() {
+const drawer = document.getElementById("sidebarDrawer");
+const backdrop = document.getElementById("mobileDrawerBackdrop");
+if (drawer) drawer.classList.remove("drawer-open");
+if (backdrop) backdrop.classList.remove("open");
+}
+document.getElementById("btnEdgeScope").addEventListener("click", () => openMobileDrawer("scope"));
+document.getElementById("btnEdgeSheet").addEventListener("click", () => openMobileDrawer("sheet"));
+document.getElementById("btnCloseMobileDrawer").addEventListener("click", closeMobileDrawer);
+document.getElementById("mobileDrawerBackdrop").addEventListener("click", closeMobileDrawer);
+document.querySelectorAll(".drawer-switch-btn").forEach(btn => {
+btn.addEventListener("click", () => openMobileDrawer(btn.dataset.drawerTab));
+});
+document.getElementById("btnExpandSheet").addEventListener("click", () => {
+closeMobileDrawer();
+document.getElementById("sheetModalBackdrop").classList.add("open");
+});
+document.getElementById("btnCloseSheetModal").addEventListener("click", () => {
+document.getElementById("sheetModalBackdrop").classList.remove("open");
+});
+document.getElementById("sheetModalBackdrop").addEventListener("click", e => {
+if (e.target === e.currentTarget) e.currentTarget.classList.remove("open");
+});
+document.addEventListener("keydown", e => {
+if (e.key === "Escape") {
+closeMobileDrawer();
+closeAuthModal();
+document.getElementById("sheetModalBackdrop").classList.remove("open");
+}
+});
+loadState();
+updateAuthUI();
+renderAll();
+syncHeaderHeight();
+if (isSupabaseConfigured()) {
+bootstrapCloudSession();
+syncTimer = setInterval(() => pullRemoteState(false), 5000);
+document.addEventListener("visibilitychange", () => {
+if (!document.hidden) pullRemoteState(false);
+});
+window.addEventListener("focus", () => pullRemoteState(false));
+window.addEventListener("online", () => pullRemoteState(false));
+} else {
+setSyncBadge("", "待配置云端");
+}
