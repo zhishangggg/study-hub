@@ -387,6 +387,7 @@ body:not(.view-home) #homeView{display:none !important;}
 .home-subj-card[data-subj="history"] .home-subj-bar{background:#1d3b66;}
 .home-subj-card[data-subj="essay"] .home-subj-bar{background:#8b2635;}
 .home-subj-card[data-subj="econ"] .home-subj-bar{background:#0f5c52;}
+.home-subj-card[data-subj="daofa"] .home-subj-bar{background:#4c3b8a;}
 .home-subj-name{font-size:14px;font-weight:700;color:#0f172a;line-height:1.25;}
 .home-subj-meta{font-size:12px;color:#64748b;margin-top:2px;}
 .home-subj-badge{

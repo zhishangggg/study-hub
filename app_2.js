@@ -7,6 +7,8 @@ if (state.scope === "all") return all.slice();
 if (state.scope === "wrong") return all.filter(q => state.wrongSet[q.uid] || state.wrongViewKeep[q.uid]);
 if (state.scope === "orig_wrong") return all.filter(q => q.origTag === "原错题");
 if (state.scope === "mcq_only") return all.filter(q => q.type === "mcq");
+if (state.scope === "multi_only") return all.filter(q => q.type === "multi");
+if (state.scope === "tf_only") return all.filter(q => q.type === "tf");
 if (state.scope === "calc_only") return all.filter(q => q.type === "calc");
 if (state.scope === "mastered") return all.filter(q => state.answers[q.uid] === "SELF_OK");
 if (state.scope === "unmastered") return all.filter(q => state.answers[q.uid] !== "SELF_OK");
@@ -19,7 +21,7 @@ return all.slice();
 function getDisplayQuestions() {
 let list = getBaseScopeQuestions();
 if (state.onlyUnanswered) {
-list = list.filter(q => state.subject === "essay" ? state.answers[q.uid] !== "SELF_OK" : !state.answers[q.uid]);
+list = list.filter(q => isEssaySubject(state.subject) ? state.answers[q.uid] !== "SELF_OK" : !state.answers[q.uid]);
 }
 if (state.shuffle) {
 const allSubj = getCurrentSubjectQuestions();
@@ -34,21 +36,101 @@ return list;
 function getScopeName() {
 const subj = SUBJECTS[state.subject];
 if (state.scope === "all") return `全部 ${subj.chapters.length} 章`;
-if (state.scope === "wrong") return state.subject === "history" ? "历史错题本" : (state.subject === "essay" ? "重点再背大题" : "经济学错题本");
+if (state.scope === "wrong") {
+if (state.subject === "history") return "历史错题本";
+if (isEssaySubject(state.subject)) return "重点再背大题";
+if (state.subject === "daofa") return "道法错题本";
+return "经济学错题本";
+}
 if (state.scope === "orig_wrong") return "原卷历史错题";
 if (state.scope === "mcq_only") return "仅单项选择题";
+if (state.scope === "multi_only") return "仅多项选择题";
+if (state.scope === "tf_only") return "仅判断题";
 if (state.scope === "calc_only") return "仅计算题大题";
 if (state.scope === "mastered") return "已背熟大题";
 if (state.scope === "unmastered") return "未背熟大题";
 const cid = parseInt(state.scope.slice(2), 10);
 const ch = subj.chapters.find(c => c.id === cid);
-return ch ? `第 ${cid} 章` : "全部";
+if (!ch) return "全部";
+return cid === 0 ? "绪论" : `第 ${cid} 章`;
+}
+const COURSES = {
+history_group: {
+label: "近现代史",
+branches: [
+{ id: "history", subject: "history", scope: "all", label: "📝 客观单选", count: 431 },
+{ id: "essay", subject: "essay", scope: "all", label: "🧠 大题思维导图", count: 28 }
+]
+},
+econ_group: {
+label: "西方经济",
+branches: [
+{ id: "econ_all", subject: "econ", scope: "all", label: "📘 综合练习", count: 102 },
+{ id: "econ_mcq", subject: "econ", scope: "mcq_only", label: "📝 单选题", count: 94 },
+{ id: "econ_calc", subject: "econ", scope: "calc_only", label: "🧮 计算大题", count: 8 }
+]
+},
+daofa_group: {
+label: "道德与法治",
+branches: [
+{ id: "daofa", subject: "daofa", scope: "all", label: "📝 客观题库", count: 209 },
+{ id: "daofa_essay", subject: "daofa_essay", scope: "all", label: "🗺️ 大题思维导图", count: 71 }
+]
+}
+};
+const lastSubByCourse = {
+history_group: { subject: "history", scope: "all" },
+econ_group: { subject: "econ", scope: "all" },
+daofa_group: { subject: "daofa", scope: "all" }
+};
+function getCourseIdForSubject(subj) {
+if (subj === "history" || subj === "essay") return "history_group";
+if (subj === "econ") return "econ_group";
+return "daofa_group";
+}
+function renderSubnav() {
+const courseId = getCourseIdForSubject(state.subject);
+const course = COURSES[courseId];
+const box = document.getElementById("subnavTabs");
+if (!box || !course) return;
+box.innerHTML = `<span class="subnav-label">${course.label} ▸</span>` + course.branches.map(br => {
+const isActive = courseId === "econ_group"
+? (br.scope === "all" ? (state.scope !== "mcq_only" && state.scope !== "calc_only") : state.scope === br.scope)
+: (state.subject === br.subject);
+const unlocked = Boolean(authState && authState.unlocks && authState.unlocks[br.subject]);
+const prefix = courseId === "econ_group" && br.scope !== "all" ? "" : (unlocked ? "✅ " : "🔒 ");
+return `<button class="subnav-tab ${isActive ? "active" : ""}" data-sub-subject="${br.subject}" data-sub-scope="${br.scope}" type="button"><span>${br.label}</span><span class="subject-count">${prefix}${br.count}</span></button>`;
+}).join("");
+box.querySelectorAll(".subnav-tab").forEach(btn => {
+btn.addEventListener("click", () => {
+const nextSubj = btn.dataset.subSubject;
+const nextScope = btn.dataset.subScope;
+if (nextSubj === state.subject && nextScope === state.scope) return;
+state.subject = nextSubj;
+state.scope = nextScope;
+state.examSubmitted = false;
+state.wrongViewKeep = {};
+state.focusedUid = null;
+lastSubByCourse[courseId] = { subject: nextSubj, scope: nextScope };
+savePrefs();
+renderAll();
+if (typeof triggerContentSwap === "function") triggerContentSwap();
+window.scrollTo({ top: 0, behavior: "smooth" });
+});
+});
 }
 function renderSubjectChrome() {
 document.body.dataset.subject = state.subject;
 const subj = SUBJECTS[state.subject];
-const isEssay = state.subject === "essay";
-document.title = `${subj.shortName} · 多科刷题与思维导图`;
+const isEssay = isEssaySubject(state.subject);
+const courseId = getCourseIdForSubject(state.subject);
+lastSubByCourse[courseId] = {
+subject: state.subject,
+scope: courseId === "econ_group" ? (state.scope === "mcq_only" || state.scope === "calc_only" ? state.scope : "all") : "all"
+};
+if (!document.body.classList.contains("view-home")) {
+document.title = `${subj.shortName} · 期末速成 Study Hub`;
+}
 document.getElementById("printTitle").textContent = subj.printTitle;
 document.getElementById("lblOrigTag").style.display = state.subject === "history" ? "inline-flex" : "none";
 document.getElementById("quizModeTabs").style.display = isEssay ? "none" : "flex";
@@ -63,9 +145,10 @@ const drawerSheetTab = document.querySelector('[data-drawer-tab="sheet"]');
 if (drawerSheetTab) drawerSheetTab.textContent = isEssay ? "大题目录" : "答题卡";
 document.getElementById("lblUnanswered").textContent = isEssay ? "仅看未背熟" : "仅看未答题目";
 document.getElementById("btnResetScope").textContent = isEssay ? "重置本范围标记" : "重做当前范围";
-document.querySelectorAll(".subject-tab").forEach(btn => {
-btn.classList.toggle("active", btn.dataset.subject === state.subject);
+document.querySelectorAll(".subject-tab[data-course]").forEach(btn => {
+btn.classList.toggle("active", btn.dataset.course === courseId);
 });
+renderSubnav();
 updateThemeColor();
 if (typeof updateAuthUI === 'function') updateAuthUI();
 }
@@ -82,28 +165,39 @@ items = [
 { key: "wrong", label: "历史错题本（含原错题）", count: wrongCount },
 { key: "orig_wrong", label: "原 PDF 错题专项", count: origWrongCount },
 ];
-} else if (state.subject === "essay") {
+} else if (isEssaySubject(state.subject)) {
 const masteredCount = allSubj.filter(q => state.answers[q.uid] === "SELF_OK").length;
 const unmasteredCount = allSubj.length - masteredCount;
 items = [
-{ key: "all", label: "全部 7 章大题导图", count: allSubj.length },
+{ key: "all", label: `全部 ${subj.chapters.length} 章大题导图`, count: allSubj.length },
 { key: "wrong", label: "🔥 重点再背（生疏本）", count: wrongCount },
 { key: "unmastered", label: "⏳ 尚未背熟", count: unmasteredCount },
 { key: "mastered", label: "✅ 已背熟", count: masteredCount },
+];
+} else if (state.subject === "daofa") {
+const mcqCount = allSubj.filter(q => q.type === "mcq").length;
+const multiCount = allSubj.filter(q => q.type === "multi").length;
+const tfCount = allSubj.filter(q => q.type === "tf").length;
+items = [
+{ key: "all", label: `全部 ${subj.chapters.length} 章客观题`, count: allSubj.length },
+{ key: "wrong", label: "道法错题本", count: wrongCount },
+{ key: "mcq_only", label: "仅单项选择题", count: mcqCount },
+{ key: "multi_only", label: "仅多项选择题", count: multiCount },
+{ key: "tf_only", label: "仅判断题", count: tfCount },
 ];
 } else {
 const mcqCount = allSubj.filter(q => q.type === "mcq").length;
 const calcCount = allSubj.filter(q => q.type === "calc").length;
 items = [
-{ key: "all", label: "全部 6 章练习", count: allSubj.length },
+{ key: "all", label: `全部 ${subj.chapters.length} 章练习`, count: allSubj.length },
 { key: "wrong", label: "经济学错题本", count: wrongCount },
 { key: "mcq_only", label: "仅单项选择题", count: mcqCount },
 { key: "calc_only", label: "仅计算题（大题）", count: calcCount },
 ];
 }
 subj.chapters.forEach(ch => {
-const chLabel = `第${CN_NUMS[ch.id - 1]}章`;
-const sub = ch.title.replace(/^第[一二三四五六七八九十]章\s*/, "").replace(/（.*）/, "");
+const chLabel = ch.id === 0 ? "绪论" : `第${CN_NUMS[ch.id - 1]}章`;
+const sub = ch.title.replace(/^(绪论|第[一二三四五六七八九十]章)\s*/, "").replace(/（.*）/, "");
 items.push({
 key: `ch${ch.id}`,
 label: chLabel,
@@ -150,7 +244,7 @@ const mScope = document.getElementById("mobileScopeText");
 const mStat = document.getElementById("mobileStatText");
 if (mScope) mScope.innerHTML = `<strong>${escapeHtml(getScopeName())}</strong>（${scopeQs.length}题）`;
 if (mStat) {
-if (state.subject === "essay") {
+if (isEssaySubject(state.subject)) {
 mStat.innerHTML = `<span style="color:var(--ok)">已背熟 <strong>${correct}</strong></span> · <span style="color:var(--bad)">重点 ${wrong}</span>`;
 } else {
 mStat.innerHTML = `已答 <strong>${answered}</strong> · <span style="color:var(--ok)">对 ${reveal ? correct : "-"}</span> · <span style="color:var(--bad)">错 ${reveal ? wrong : "-"}</span>`;
@@ -183,7 +277,7 @@ const isStudy = state.mode === "study";
 const reveal = state.mode === "practice" || isStudy || state.examSubmitted;
 document.getElementById("sheetCount").textContent = `共 ${qs.length} 题`;
 document.getElementById("printSubtitle").textContent = `范围：${getScopeName()} · 共 ${qs.length} 题`;
-const isEssaySubj = state.subject === "essay";
+const isEssaySubj = isEssaySubject(state.subject);
 const isWrongScope = !isEssaySubj && (state.scope === "wrong" || state.scope === "orig_wrong");
 const wrongBanner = document.getElementById("wrongBanner");
 wrongBanner.style.display = isWrongScope ? "flex" : "none";
@@ -367,40 +461,63 @@ ${solHtml}
 </article>
 `;
 }
+const isMulti = q.type === "multi";
+const isTf = q.type === "tf";
 const showFeedback = isStudy || (reveal && (isAnswered || state.examSubmitted));
 const isRight = userAns === q.answer;
+const draftMulti = state.multiDrafts[q.uid] || "";
+const activeChoice = isAnswered ? userAns : draftMulti;
+const formatAns = a => {
+if (!a) return "";
+if (isTf) return a === "T" ? "正确 (T)" : "错误 (F)";
+return a;
+};
 const tagCls = q.origTag === "原错题" ? "orig-wrong" : (q.origTag ? "orig-key" : "");
-const tagHtml = (state.subject === "history" && state.showOrigTag && q.origTag)
+const origTagHtml = (state.subject === "history" && state.showOrigTag && q.origTag)
 ? `<span class="q-tag ${tagCls}">${q.origTag}</span>`
 : "";
+const typeTagHtml = isMulti
+? `<span class="q-tag multi-tag">多选题</span>`
+: isTf
+? `<span class="q-tag tf-tag">判断题</span>`
+: (state.subject === "daofa" ? `<span class="q-tag mcq-tag">单选题</span>` : "");
+const optKeys = isTf ? ["T", "F"] : ["A", "B", "C", "D"];
 const optsHtml = q.options.map((opt, oi) => {
-const letter = ["A", "B", "C", "D"][oi];
+const letter = optKeys[oi];
 let cls = "opt-btn";
 if (showFeedback) {
-if (letter === q.answer) cls += " correct";
-else if (!isStudy && letter === userAns && userAns !== q.answer) cls += " wrong";
-} else if (letter === userAns) {
+const inAnswer = isMulti ? q.answer.includes(letter) : (letter === q.answer);
+const inUser = !isStudy && activeChoice && (isMulti ? activeChoice.includes(letter) : (letter === activeChoice));
+if (inAnswer) cls += " correct";
+else if (inUser) cls += " wrong";
+} else if (activeChoice && (isMulti ? activeChoice.includes(letter) : (letter === activeChoice))) {
 cls += " selected";
 }
-return `<button class="${cls}" data-uid="${q.uid}" data-ans="${letter}" ${isStudy ? "disabled" : ""}><span class="kbd-badge">${oi + 1}</span><span>${escapeHtml(opt)}</span></button>`;
+const btnDisabled = isStudy || (isMulti && state.mode === "practice" && isAnswered);
+return `<button class="${cls}" data-uid="${q.uid}" data-ans="${letter}" ${btnDisabled ? "disabled" : ""}><span class="kbd-badge">${oi + 1}</span><span>${escapeHtml(opt)}</span></button>`;
 }).join("");
+const multiSubmitHtml = (isMulti && state.mode === "practice" && !isAnswered)
+? `<div class="multi-submit-bar"><button type="button" class="btn btn-primary" data-submit-multi="${q.uid}" ${draftMulti ? "" : "disabled"}>✅ 确认提交多选${draftMulti ? `（已选：${draftMulti.split("").join("、")}）` : ""}</button><span class="multi-submit-hint">可多选（快捷键 1–4 勾选，回车提交）</span></div>`
+: "";
 let fbHtml = "";
 if (showFeedback) {
 let statusText = "";
 let fbCls = "ok";
+const ansDisp = formatAns(q.answer);
+const userDisp = formatAns(userAns);
 if (isStudy) {
-statusText = `正确答案：${q.answer}`;
+statusText = `正确答案：${ansDisp}`;
 fbCls = "ok";
 } else if (!isAnswered) {
-statusText = `未作答 · 正确答案：${q.answer}`;
+statusText = `未作答 · 正确答案：${ansDisp}`;
 fbCls = "bad";
 } else if (isRight) {
 statusText = state.wrongViewKeep[q.uid]
-? `回答正确！答案：${q.answer}（已掌握并移出错题本）`
-: `回答正确！答案：${q.answer}`;
+? `回答正确！答案：${ansDisp}（已掌握并移出错题本）`
+: `回答正确！答案：${ansDisp}`;
 fbCls = "ok";
 } else {
-statusText = `回答错误（你的选择：${userAns}）· 正确答案：${q.answer}`;
+statusText = `回答错误（你的选择：${userDisp}）· 正确答案：${ansDisp}`;
 fbCls = "bad";
 }
 const noteHtml = q.note ? `<div class="note-line">解析：${escapeHtml(q.note)}</div>` : "";
@@ -411,20 +528,28 @@ return `
 <div class="q-meta">
 <span>第 ${idx + 1} 题 · ${chShort} 第${q.no}题${origNoStr}</span>
 <span class="q-meta-right">
-${tagHtml}
+${typeTagHtml}
+${origTagHtml}
 ${redoBtnHtml}
 ${pinBtnHtml}
 </span>
 </div>
 <p class="q-stem">${idx + 1}. ${escapeHtml(q.stem)}</p>
 <div class="q-options">${optsHtml}</div>
+${multiSubmitHtml}
 ${fbHtml}
 </article>
 `;
 }).join("");
 if (!authState.unlocks[state.subject]) {
-const totals = { history: "431 道全十章单选题与逐题解析", essay: "28 道全七章大题思维导图与挖空背诵", econ: "94 道单选 + 8 道计算题与详细步骤" };
-const prefixes = { history: "HS-", essay: "HM-", econ: "EC-" };
+const totals = {
+history: "431 道全十章单选题与逐题解析",
+essay: "28 道全七章大题思维导图与挖空背诵",
+econ: "94 道单选 + 8 道计算题与详细步骤",
+daofa: "209 道全七章客观题（单选+多选+判断）与逐题解析",
+daofa_essay: "71 道全七章道法大题思维导图与挖空背诵"
+};
+const prefixes = { history: "HS-", essay: "HM-", econ: "EC-", daofa: "DF-", daofa_essay: "DM-" };
 container.insertAdjacentHTML("beforeend", `
 <div class="paywall-end-card">
 <h3>🔒 以上为免费试刷内容</h3>
@@ -446,6 +571,12 @@ container.querySelectorAll(".opt-btn").forEach(btn => {
 btn.addEventListener("click", e => {
 e.stopPropagation();
 selectOption(btn.dataset.uid, btn.dataset.ans);
+});
+});
+container.querySelectorAll("[data-submit-multi]").forEach(btn => {
+btn.addEventListener("click", e => {
+e.stopPropagation();
+submitMultiOption(btn.dataset.submitMulti);
 });
 });
 container.querySelectorAll(".calc-draft").forEach(ta => {
@@ -484,6 +615,7 @@ btn.addEventListener("click", e => {
 e.stopPropagation();
 const uid = btn.dataset.redoOne;
 delete state.answers[uid];
+delete state.multiDrafts[uid];
 delete state.revealedCalc[uid];
 state.focusedUid = uid;
 saveState();
@@ -583,8 +715,12 @@ const keyEl = document.getElementById("printAnswerKey");
 const mcqParts = [];
 const calcParts = [];
 qs.forEach((q, idx) => {
-if (q.type === "mcq") mcqParts.push(`${idx + 1}.${q.answer}`);
-else calcParts.push(`<div style="margin:10px 0;white-space:pre-line;font-size:10pt;"><strong>第 ${idx + 1} 题（计算题）参考解答：</strong>\n${escapeHtml(q.solution)}</div>`);
+if (q.type === "mcq" || q.type === "multi" || q.type === "tf") {
+const disp = q.type === "tf" ? (q.answer === "T" ? "正确" : "错误") : q.answer;
+mcqParts.push(`${idx + 1}.${disp}`);
+} else if (q.type === "calc") {
+calcParts.push(`<div style="margin:10px 0;white-space:pre-line;font-size:10pt;"><strong>第 ${idx + 1} 题（计算题）参考解答：</strong>\n${escapeHtml(q.solution)}</div>`);
+}
 });
 const keyRows = [];
 for (let i = 0; i < mcqParts.length; i += 10) {

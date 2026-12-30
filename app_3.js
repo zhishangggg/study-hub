@@ -26,13 +26,16 @@ el._swapTimer = setTimeout(() => el.classList.remove("content-swap-in"), 340);
 document.getElementById("chapterList").addEventListener("click", e => {
 if (e.target.closest(".ch-item")) triggerContentSwap();
 });
-document.querySelectorAll(".subject-tab").forEach(btn => {
+document.querySelectorAll(".subject-tab[data-course]").forEach(btn => {
 btn.addEventListener("click", () => {
-const nextSubj = btn.dataset.subject;
-if (nextSubj === state.subject) return;
-state.subject = nextSubj;
-state.scope = "all";
+const nextCourse = btn.dataset.course;
+const curCourse = getCourseIdForSubject(state.subject);
+if (nextCourse === curCourse) return;
+const target = lastSubByCourse[nextCourse] || COURSES[nextCourse].branches[0];
+state.subject = target.subject;
+state.scope = target.scope || "all";
 state.examSubmitted = false;
+state.wrongViewKeep = {};
 state.focusedUid = null;
 savePrefs();
 renderAll();
@@ -77,7 +80,7 @@ renderQuestions();
 document.getElementById("btnSubmitExam").addEventListener("click", () => {
 const scopeQs = getBaseScopeQuestions();
 scopeQs.forEach(q => {
-if (q.type === "mcq") {
+if (q.type === "mcq" || q.type === "multi" || q.type === "tf") {
 const a = state.answers[q.uid];
 if (a && a !== q.answer) state.wrongSet[q.uid] = true;
 else if (a && a === q.answer) delete state.wrongSet[q.uid];
@@ -94,6 +97,7 @@ document.getElementById("btnRedoExam").addEventListener("click", () => {
 const scopeQs = getBaseScopeQuestions();
 scopeQs.forEach(q => {
 delete state.answers[q.uid];
+delete state.multiDrafts[q.uid];
 delete state.revealedCalc[q.uid];
 });
 state.examSubmitted = false;
@@ -105,6 +109,7 @@ const scopeQs = getBaseScopeQuestions();
 if (!confirm(`确定清空「${SUBJECTS[state.subject].shortName} · ${getScopeName()}」的作答记录并重新开始吗？`)) return;
 scopeQs.forEach(q => {
 delete state.answers[q.uid];
+delete state.multiDrafts[q.uid];
 delete state.revealedCalc[q.uid];
 });
 state.examSubmitted = false;
@@ -113,10 +118,11 @@ renderAll();
 });
 document.getElementById("btnReset").addEventListener("click", () => {
 const subjName = SUBJECTS[state.subject].shortName;
-const extraMsg = state.subject === "history" ? "（历史错题本将恢复为原 48 道错题，不影响经济学进度）" : "（不影响中国近现代史纲要进度）";
+const extraMsg = state.subject === "history" ? "（历史错题本将恢复为原 48 道错题，不影响其他学科进度）" : "（不影响其他学科进度）";
 if (!confirm(`确定清空「${subjName}」的全部作答进度与错题本吗？${extraMsg}`)) return;
 getCurrentSubjectQuestions().forEach(q => {
 delete state.answers[q.uid];
+delete state.multiDrafts[q.uid];
 delete state.wrongSet[q.uid];
 delete state.revealedCalc[q.uid];
 if (state.subject === "history" && q.origTag === "原错题") {
@@ -150,6 +156,7 @@ state.wrongViewKeep = {};
 const scopeQs = getBaseScopeQuestions();
 scopeQs.forEach(q => {
 delete state.answers[q.uid];
+delete state.multiDrafts[q.uid];
 delete state.revealedCalc[q.uid];
 });
 state.mode = "practice";
@@ -176,8 +183,31 @@ function selectOption(uid, chosen) {
 if (state.mode === "study") return;
 if (state.mode === "exam" && state.examSubmitted) return;
 const q = QUESTION_MAP[uid];
-if (!q || q.type !== "mcq") return;
+if (!q || (q.type !== "mcq" && q.type !== "multi" && q.type !== "tf")) return;
 state.focusedUid = uid;
+if (q.type === "multi") {
+if (state.mode === "practice") {
+if (state.answers[uid]) return;
+const cur = new Set((state.multiDrafts[uid] || "").split("").filter(Boolean));
+if (cur.has(chosen)) cur.delete(chosen);
+else cur.add(chosen);
+const next = ["A", "B", "C", "D"].filter(l => cur.has(l)).join("");
+if (next) state.multiDrafts[uid] = next;
+else delete state.multiDrafts[uid];
+renderQuestions();
+return;
+}
+const cur = new Set((state.answers[uid] || "").split("").filter(Boolean));
+if (cur.has(chosen)) cur.delete(chosen);
+else cur.add(chosen);
+const next = ["A", "B", "C", "D"].filter(l => cur.has(l)).join("");
+if (next) state.answers[uid] = next;
+else delete state.answers[uid];
+saveState();
+renderSidebar();
+renderQuestions();
+return;
+}
 state.answers[uid] = chosen;
 if (state.mode === "practice") {
 if (chosen !== q.answer) {
@@ -189,6 +219,28 @@ state.wrongViewKeep[uid] = true;
 }
 delete state.wrongSet[uid];
 }
+}
+saveState();
+renderSidebar();
+renderQuestions();
+}
+function submitMultiOption(uid) {
+if (state.mode !== "practice") return;
+const q = QUESTION_MAP[uid];
+if (!q || q.type !== "multi") return;
+const chosen = state.multiDrafts[uid] || "";
+if (!chosen) return;
+state.focusedUid = uid;
+state.answers[uid] = chosen;
+delete state.multiDrafts[uid];
+if (chosen !== q.answer) {
+state.wrongSet[uid] = true;
+delete state.wrongViewKeep[uid];
+} else {
+if (state.scope === "wrong" && state.wrongSet[uid]) {
+state.wrongViewKeep[uid] = true;
+}
+delete state.wrongSet[uid];
 }
 saveState();
 renderSidebar();
@@ -212,11 +264,21 @@ const uid = state.focusedUid && qs.some(q => q.uid === state.focusedUid)
 ? state.focusedUid
 : qs[0].uid;
 const q = QUESTION_MAP[uid];
-if (q && q.type === "mcq" && optIdx < q.options.length) {
+if (q && (q.type === "mcq" || q.type === "multi" || q.type === "tf") && optIdx < q.options.length) {
 e.preventDefault();
-selectOption(uid, ["A", "B", "C", "D"][optIdx]);
+const keys = q.type === "tf" ? ["T", "F"] : ["A", "B", "C", "D"];
+selectOption(uid, keys[optIdx]);
 }
 return;
+}
+if (e.key === "Enter") {
+const uid = state.focusedUid && qs.some(q => q.uid === state.focusedUid) ? state.focusedUid : qs[0].uid;
+const q = QUESTION_MAP[uid];
+if (q && q.type === "multi" && state.mode === "practice" && !state.answers[uid] && state.multiDrafts[uid]) {
+e.preventDefault();
+submitMultiOption(uid);
+return;
+}
 }
 if (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === "Enter") {
 e.preventDefault();
@@ -317,7 +379,13 @@ msg.textContent = r.error || "兑换失败";
 msg.className = "form-msg err";
 return;
 }
-const modLabel = { history: "📚 近代史单选（431题）", essay: "🧠 历史大题导图（28题）", econ: "📈 微观经济学（102题）" }[r.unlocked_module] || r.unlocked_module;
+const modLabel = {
+history: "📚 近代史单选（431题）",
+essay: "🧠 历史大题导图（28题）",
+econ: "📈 西方经济（102题）",
+daofa: "⚖️ 道法客观题（209题）",
+daofa_essay: "🗺️ 道法大题导图（71题）"
+}[r.unlocked_module] || r.unlocked_module;
 msg.textContent = `🎉 核销成功！已永久解锁【${modLabel}】，该兑换码已自动失效。`;
 msg.className = "form-msg ok";
 document.getElementById("inpRedeemCode").value = "";
@@ -334,7 +402,9 @@ if (g) g.style.display = "block";
 const SUBJECT_THEME_COLORS = {
 history: "#1d3b66",
 essay: "#8b2635",
-econ: "#0f5c52"
+econ: "#0f5c52",
+daofa: "#4c3b8a",
+daofa_essay: "#9c4221"
 };
 let mobileHeaderHidden = false;
 let lastMobileScrollY = window.scrollY || 0;
@@ -379,7 +449,7 @@ playStageAnim(homeEl, "stage-enter");
 }
 function enterPractice(subj, scope, instant) {
 clearTimeout(viewSwitchTimer);
-if (subj && (subj === "history" || subj === "essay" || subj === "econ")) {
+if (subj && SUBJECTS[subj]) {
 state.subject = subj;
 }
 if (scope) {
@@ -448,7 +518,7 @@ document.querySelectorAll("[data-home-enter]").forEach(btn => {
 btn.addEventListener("click", () => enterPractice(btn.dataset.homeEnter, "all"));
 });
 document.querySelectorAll("[data-home-wrong]").forEach(btn => {
-btn.addEventListener("click", () => enterPractice(state.subject === "essay" ? "history" : state.subject, "wrong"));
+btn.addEventListener("click", () => enterPractice(isEssaySubject(state.subject) ? "history" : state.subject, "wrong"));
 });
 function setMobileHeaderHidden(hidden) {
 const isMobile = window.innerWidth <= 900;
@@ -538,7 +608,7 @@ loadState();
 updateAuthUI();
 renderAll();
 const initHash = (location.hash || "").replace(/^#/, "");
-if (initHash === "practice" || initHash === "history" || initHash === "essay" || initHash === "econ") {
+if (initHash === "practice" || SUBJECTS[initHash]) {
 enterPractice(initHash === "practice" ? state.subject : initHash, "all", true);
 } else {
 document.title = "期末速成 · Study Hub — 高校期末刷题与思维导图平台";
