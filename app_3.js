@@ -20,6 +20,8 @@ if (!el) return;
 el.classList.remove("content-swap-in");
 void el.offsetWidth;
 el.classList.add("content-swap-in");
+clearTimeout(el._swapTimer);
+el._swapTimer = setTimeout(() => el.classList.remove("content-swap-in"), 340);
 }
 document.getElementById("chapterList").addEventListener("click", e => {
 if (e.target.closest(".ch-item")) triggerContentSwap();
@@ -349,9 +351,13 @@ meta.setAttribute("content", (isMobile && mobileHeaderHidden) ? "#f6f5f0" : (SUB
 let viewSwitchTimer = null;
 function playStageAnim(el, cls) {
 if (!el) return;
+clearTimeout(el._stageTimer);
 el.classList.remove("stage-enter", "stage-leave");
 void el.offsetWidth;
 el.classList.add(cls);
+if (cls === "stage-enter") {
+el._stageTimer = setTimeout(() => el.classList.remove("stage-enter"), 400);
+}
 }
 function enterHome() {
 if (document.body.classList.contains("view-home")) return;

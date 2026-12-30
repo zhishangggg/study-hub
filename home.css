@@ -1,14 +1,20 @@
 /* 期末速成 · Study Hub — Airy Pastel Mesh Homepage + Tip Modal + Silky Transitions */
 body.view-home{background:#f7faf8;overflow-x:hidden;}
-body.view-home #appView{display:none !important;}
+body.view-home #appView,
+body.view-home .mobile-edge-tabs,
+body.view-home .mobile-drawer-backdrop{display:none !important;}
 body:not(.view-home) #homeView{display:none !important;}
 
 /* =========================================================================
    SILKY VIEW, TAB & MODAL TRANSITIONS (Global Polish)
    ========================================================================= */
+@keyframes appFadeIn{
+  0%{opacity:0;}
+  100%{opacity:1;}
+}
 @keyframes viewStageIn{
   0%{opacity:0;transform:translateY(14px) scale(0.992);}
-  100%{opacity:1;transform:translateY(0) scale(1);}
+  100%{opacity:1;transform:none;}
 }
 @keyframes viewStageOut{
   0%{opacity:1;transform:translateY(0) scale(1);}
@@ -16,11 +22,14 @@ body:not(.view-home) #homeView{display:none !important;}
 }
 @keyframes contentSwapIn{
   0%{opacity:0;transform:translateY(10px);}
-  100%{opacity:1;transform:translateY(0);}
+  100%{opacity:1;transform:none;}
 }
-.stage-enter{animation:viewStageIn 0.34s cubic-bezier(0.22,1,0.36,1) both;}
+.stage-enter{animation:viewStageIn 0.34s cubic-bezier(0.22,1,0.36,1) backwards;}
+#appView.stage-enter{animation:appFadeIn 0.28s cubic-bezier(0.22,1,0.36,1) backwards;}
+#appView.stage-enter .main{animation:contentSwapIn 0.32s cubic-bezier(0.22,1,0.36,1) backwards;}
 .stage-leave{animation:viewStageOut 0.16s cubic-bezier(0.4,0,1,1) both;pointer-events:none;}
-.content-swap-in{animation:contentSwapIn 0.28s cubic-bezier(0.22,1,0.36,1) both;}
+#appView.stage-leave{animation:appFadeIn 0.16s cubic-bezier(0.4,0,1,1) reverse both;pointer-events:none;}
+.content-swap-in{animation:contentSwapIn 0.28s cubic-bezier(0.22,1,0.36,1) backwards;}
 
 /* Smooth theme & tactile button transitions across practice UI */
 .sticky-header{transition:transform 0.26s cubic-bezier(0.22,1,0.36,1),background-color 0.34s cubic-bezier(0.22,1,0.36,1),box-shadow 0.25s ease !important;}
