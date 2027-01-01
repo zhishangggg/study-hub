@@ -1,0 +1,434 @@
+const ADMIN_SESSION_KEY = "study_cloud_admin_key_session";
+let adminKey = sessionStorage.getItem(ADMIN_SESSION_KEY) || "";
+let lastGenTag = "codes";
+let allUsersCache = [];
+let allCodesCache = [];
+let codeLimit = 15;
+let userLimit = 15;
+let searchTimer = null;
+const MOD_LABEL = {
+history: "📚 近代史单选",
+essay: "🧠 历史导图",
+econ: "📈 西方经济",
+daofa: "⚖️ 道法客观",
+daofa_essay: "🗺️ 道法导图",
+bundle: "🎁 多科组合"
+};
+const MOD_SHORT = {
+history: "近代史单选",
+essay: "历史导图",
+econ: "西方经济",
+daofa: "道法客观",
+daofa_essay: "道法导图"
+};
+const PREFIX_MAP = { history: "HS", essay: "HM", econ: "EC", daofa: "DF", daofa_essay: "DM" };
+function esc(s) {
+return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function fmtTime(t) {
+if (!t) return "-";
+const d = new Date(t);
+if (isNaN(d)) return t;
+const p = n => String(n).padStart(2, "0");
+return `${d.getMonth()+1}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+let toastTimer = null;
+function showToast(txt) {
+const el = document.getElementById("toast");
+el.textContent = txt;
+el.classList.add("show");
+clearTimeout(toastTimer);
+toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+}
+async function copyText(text, btnEl) {
+let ok = false;
+try {
+if (navigator.clipboard && window.isSecureContext) {
+await navigator.clipboard.writeText(text);
+ok = true;
+}
+} catch (_) {}
+if (!ok) {
+const ta = document.createElement("textarea");
+ta.value = text;
+ta.style.cssText = "position:fixed;left:-9999px;top:0";
+document.body.appendChild(ta);
+ta.select();
+try { ok = document.execCommand("copy"); } catch (_) {}
+document.body.removeChild(ta);
+}
+showToast(ok ? `已复制：${text.length > 24 ? text.slice(0, 24) + "..." : text}` : "复制失败，请手动复制");
+if (ok && btnEl) {
+const old = btnEl.textContent;
+btnEl.textContent = "✓ 已复制";
+btnEl.classList.add("btn-ok");
+setTimeout(() => { btnEl.textContent = old; btnEl.classList.remove("btn-ok"); }, 1200);
+}
+}
+function jumpToSection(secId, hint) {
+const el = document.getElementById(secId);
+if (!el) return;
+el.scrollIntoView({ behavior: "smooth", block: "start" });
+el.classList.remove("flash");
+void el.offsetWidth;
+el.classList.add("flash");
+setTimeout(() => el.classList.remove("flash"), 1400);
+if (hint) showToast(hint);
+}
+async function rpc(fn, params) {
+const cfg = window.APP_CONFIG || {};
+if (!cfg.SUPABASE_URL) return { ok: false, error: "缺少 config.js 配置" };
+const res = await fetch(`${cfg.SUPABASE_URL.replace(/\/$/, "")}/rest/v1/rpc/${fn}`, {
+method: "POST",
+headers: {
+"Content-Type": "application/json",
+"apikey": cfg.SUPABASE_ANON_KEY,
+"Authorization": `Bearer ${cfg.SUPABASE_ANON_KEY}`
+},
+body: JSON.stringify(params || {})
+});
+const data = await res.json().catch(() => ({}));
+if (!res.ok) return { ok: false, error: data.message || `HTTP ${res.status}` };
+return data;
+}
+function getSelectedModules() {
+return Array.from(document.querySelectorAll('#modPicker input[type="checkbox"]:checked')).map(i => i.value);
+}
+function syncModPickerUI() {
+document.querySelectorAll("#modPicker .mod-chip").forEach(lbl => {
+const cb = lbl.querySelector("input");
+lbl.classList.toggle("on", cb.checked);
+});
+const mods = getSelectedModules();
+const prev = document.getElementById("genModePreview");
+if (!mods.length) {
+prev.textContent = "请至少勾选 1 个模块";
+prev.className = "mode-preview";
+} else if (mods.length === 1) {
+prev.textContent = `单科卡密 · 前缀 ${PREFIX_MAP[mods[0]]}-`;
+prev.className = "mode-preview";
+} else {
+prev.textContent = `多科组合 (${mods.length} 项) · 前缀 MX-`;
+prev.className = "mode-preview mx";
+}
+}
+document.querySelectorAll('#modPicker input[type="checkbox"]').forEach(cb => cb.addEventListener("change", syncModPickerUI));
+document.querySelectorAll("[data-preset]").forEach(btn => {
+btn.addEventListener("click", () => {
+const p = btn.dataset.preset;
+const set = p === "all" ? ["history","essay","econ","daofa","daofa_essay"]
+: p === "his_pack" ? ["history","essay"]
+: p === "df_pack" ? ["daofa","daofa_essay"] : [];
+document.querySelectorAll('#modPicker input[type="checkbox"]').forEach(cb => { cb.checked = set.includes(cb.value); });
+syncModPickerUI();
+});
+});
+function renderCodeModules(c) {
+const mods = Array.isArray(c.modules) && c.modules.length ? c.modules : [c.module];
+if (mods.length > 1) {
+return `<div class="tags"><span class="pill mx">组合 ${mods.length} 科</span>${mods.map(m => `<span class="pill muted">${esc(MOD_SHORT[m] || m)}</span>`).join("")}</div>`;
+}
+return `<span class="pill muted">${esc(MOD_LABEL[mods[0]] || mods[0])}</span>`;
+}
+function renderStatusPill(status) {
+if (status === "unused") return `<span class="pill ok">未使用</span>`;
+if (status === "used") return `<span class="pill muted">已用失效</span>`;
+return `<span class="pill bad">已作废</span>`;
+}
+function renderCodesView() {
+const list = allCodesCache;
+document.getElementById("codesCountBadge").textContent = `${list.length} 条`;
+const slice = list.slice(0, codeLimit);
+document.getElementById("codesTbody").innerHTML = slice.length ? slice.map(c => {
+const revBtn = c.status === "unused"
+? `<button class="btn btn-sm btn-danger" data-revoke="${esc(c.code)}">作废</button>` : "";
+return `<tr>
+<td><span class="code-mono">${esc(c.code)}</span></td>
+<td>${renderCodeModules(c)}</td>
+<td>${renderStatusPill(c.status)}</td>
+<td>${c.used_by_username ? `<strong>${esc(c.used_by_username)}</strong><br><span style="font-size:11px;color:var(--muted)">${fmtTime(c.used_at)}</span>` : "-"}</td>
+<td style="max-width:160px;word-break:break-word;">${esc(c.note || "-")}</td>
+<td style="font-size:11.5px;color:var(--muted);white-space:nowrap;">${fmtTime(c.created_at)}</td>
+<td><div class="row" style="gap:5px;flex-wrap:nowrap;">
+<button class="btn btn-sm" data-copy="${esc(c.code)}">复制</button>${revBtn}
+</div></td>
+</tr>`;
+}).join("") : `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:18px;">暂无符合条件的卡密</td></tr>`;
+document.getElementById("codesCards").innerHTML = slice.length ? slice.map(c => {
+const revBtn = c.status === "unused"
+? `<button class="btn btn-sm btn-danger" data-revoke="${esc(c.code)}">作废</button>` : "";
+return `<div class="m-item">
+<div class="m-top">
+<span class="code-mono">${esc(c.code)}</span>
+${renderStatusPill(c.status)}
+</div>
+<div style="margin:6px 0;">${renderCodeModules(c)}</div>
+<div class="m-meta">创建：${fmtTime(c.created_at)}${c.note ? ` · 备注：${esc(c.note)}` : ""}</div>
+${c.used_by_username ? `<div class="m-meta">核销：<strong>${esc(c.used_by_username)}</strong>（${fmtTime(c.used_at)}）</div>` : ""}
+<div class="m-ops">
+<button class="btn btn-sm" data-copy="${esc(c.code)}">📋 复制兑换码</button>
+${revBtn}
+</div>
+</div>`;
+}).join("") : `<div style="text-align:center;color:var(--muted);padding:18px;font-size:13px;">暂无符合条件的卡密</div>`;
+const pager = document.getElementById("codesPager");
+if (list.length > 15) {
+const more = list.length > codeLimit;
+pager.innerHTML = `<span>已显示 ${slice.length} / ${list.length} 条</span><div class="row">
+${more ? `<button class="btn btn-sm" id="btnMoreCodes">展开更多 (+15)</button><button class="btn btn-sm" id="btnAllCodes">显示全部</button>` : `<button class="btn btn-sm" id="btnCollapseCodes">收起为 15 条</button>`}
+</div>`;
+const bm = document.getElementById("btnMoreCodes");
+if (bm) bm.onclick = () => { codeLimit += 15; renderCodesView(); };
+const ba = document.getElementById("btnAllCodes");
+if (ba) ba.onclick = () => { codeLimit = list.length; renderCodesView(); };
+const bc = document.getElementById("btnCollapseCodes");
+if (bc) bc.onclick = () => { codeLimit = 15; renderCodesView(); };
+} else {
+pager.innerHTML = list.length ? `<span>共 ${list.length} 条记录</span>` : "";
+}
+document.querySelectorAll("#secCodes [data-copy]").forEach(b => {
+b.onclick = () => copyText(b.dataset.copy, b);
+});
+document.querySelectorAll("#secCodes [data-revoke]").forEach(b => {
+b.onclick = async () => {
+if (!confirm(`确定作废卡密 ${b.dataset.revoke} 吗？`)) return;
+const res = await rpc("ops_qx9ypc_revoke_code", { p_admin_key: adminKey, p_code: b.dataset.revoke });
+if (!res.ok) alert(res.error || "操作失败");
+else { showToast("已作废卡密"); loadDashboard(); }
+};
+});
+}
+function getFilteredUsers() {
+const st = document.getElementById("fltUserStatus").value;
+const mod = document.getElementById("fltUserModule").value;
+const q = document.getElementById("inpUserSearch").value.trim().toLowerCase();
+return allUsersCache.filter(u => {
+const isPaid = !!(u.unlock_history || u.unlock_essay || u.unlock_econ || u.unlock_daofa || u.unlock_daofa_essay);
+const isAll5 = !!(u.unlock_history && u.unlock_essay && u.unlock_econ && u.unlock_daofa && u.unlock_daofa_essay);
+if (st === "paid" && (u.banned || !isPaid)) return false;
+if (st === "trial" && (u.banned || isPaid)) return false;
+if (st === "normal" && u.banned) return false;
+if (st === "banned" && !u.banned) return false;
+if (st === "full_dev" && (u.device_count || 0) < 2) return false;
+if (mod === "history" && !u.unlock_history) return false;
+if (mod === "essay" && !u.unlock_essay) return false;
+if (mod === "econ" && !u.unlock_econ) return false;
+if (mod === "daofa" && !u.unlock_daofa) return false;
+if (mod === "daofa_essay" && !u.unlock_daofa_essay) return false;
+if (mod === "all5" && !isAll5) return false;
+if (q && !String(u.username || "").toLowerCase().includes(q)) return false;
+return true;
+});
+}
+function renderUsersView() {
+const list = getFilteredUsers();
+document.getElementById("usersCountBadge").textContent = `${list.length} / ${allUsersCache.length} 人`;
+const slice = list.slice(0, userLimit);
+const buildTags = u => {
+const t = [];
+if (u.unlock_history) t.push(`<span class="pill ok">近代史单选</span>`);
+if (u.unlock_essay) t.push(`<span class="pill ok">历史导图</span>`);
+if (u.unlock_econ) t.push(`<span class="pill ok">西方经济</span>`);
+if (u.unlock_daofa) t.push(`<span class="pill ok">道法客观</span>`);
+if (u.unlock_daofa_essay) t.push(`<span class="pill ok">道法导图</span>`);
+return t.length ? `<div class="tags">${t.join("")}</div>` : `<span class="pill muted">试刷用户</span>`;
+};
+document.getElementById("usersTbody").innerHTML = slice.length ? slice.map(u => `<tr>
+<td><strong>${esc(u.username)}</strong></td>
+<td>${buildTags(u)}</td>
+<td><span class="pill ${u.device_count >= 2 ? "warn" : "muted"}">${u.device_count} / 2</span></td>
+<td>${u.banned ? '<span class="pill bad">已封禁</span>' : '<span class="pill ok">正常</span>'}</td>
+<td style="font-size:11.5px;color:var(--muted);white-space:nowrap;">${fmtTime(u.created_at)}</td>
+<td><div class="row" style="gap:5px;flex-wrap:nowrap;">
+<button class="btn btn-sm" data-reset-dev="${u.id}">重置设备</button>
+<button class="btn btn-sm btn-danger" data-ban="${u.id}" data-to="${!u.banned}">${u.banned ? "解封" : "封禁"}</button>
+</div></td>
+</tr>`).join("") : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:18px;">暂无符合条件的用户</td></tr>`;
+document.getElementById("usersCards").innerHTML = slice.length ? slice.map(u => `<div class="m-item">
+<div class="m-top">
+<strong style="font-size:14px;word-break:break-all;">${esc(u.username)}</strong>
+<div class="row" style="gap:4px;">
+<span class="pill ${u.device_count >= 2 ? "warn" : "muted"}">${u.device_count}/2 台</span>
+${u.banned ? '<span class="pill bad">已封禁</span>' : '<span class="pill ok">正常</span>'}
+</div>
+</div>
+<div style="margin:6px 0;">${buildTags(u)}</div>
+<div class="m-meta">注册时间：${fmtTime(u.created_at)}</div>
+<div class="m-ops">
+<button class="btn btn-sm" data-reset-dev="${u.id}">📱 重置设备</button>
+<button class="btn btn-sm btn-danger" data-ban="${u.id}" data-to="${!u.banned}">${u.banned ? "解除封禁" : "封禁账号"}</button>
+</div>
+</div>`).join("") : `<div style="text-align:center;color:var(--muted);padding:18px;font-size:13px;">暂无符合条件的用户</div>`;
+const pager = document.getElementById("usersPager");
+if (list.length > 15) {
+const more = list.length > userLimit;
+pager.innerHTML = `<span>已显示 ${slice.length} / ${list.length} 人</span><div class="row">
+${more ? `<button class="btn btn-sm" id="btnMoreUsers">展开更多 (+15)</button><button class="btn btn-sm" id="btnAllUsers">显示全部</button>` : `<button class="btn btn-sm" id="btnCollapseUsers">收起为 15 人</button>`}
+</div>`;
+const bm = document.getElementById("btnMoreUsers");
+if (bm) bm.onclick = () => { userLimit += 15; renderUsersView(); };
+const ba = document.getElementById("btnAllUsers");
+if (ba) ba.onclick = () => { userLimit = list.length; renderUsersView(); };
+const bc = document.getElementById("btnCollapseUsers");
+if (bc) bc.onclick = () => { userLimit = 15; renderUsersView(); };
+} else {
+pager.innerHTML = list.length ? `<span>共 ${list.length} 位用户</span>` : "";
+}
+document.querySelectorAll("#secUsers [data-reset-dev]").forEach(b => {
+b.onclick = async () => {
+if (!confirm("确定清空该用户的全部绑定设备并重置冷却时间吗？")) return;
+const res = await rpc("ops_qx9ypc_reset_devices", { p_admin_key: adminKey, p_user_id: b.dataset.resetDev });
+if (!res.ok) alert(res.error || "失败");
+else { showToast("已重置设备绑定"); loadDashboard(); }
+};
+});
+document.querySelectorAll("#secUsers [data-ban]").forEach(b => {
+b.onclick = async () => {
+const toBan = b.dataset.to === "true";
+if (!confirm(toBan ? "确定封禁该账号并踢下线？" : "确定解封该账号？")) return;
+const res = await rpc("ops_qx9ypc_toggle_ban", { p_admin_key: adminKey, p_user_id: b.dataset.ban, p_banned: toBan });
+if (!res.ok) alert(res.error || "失败");
+else { showToast(toBan ? "已封禁账号" : "已解封账号"); loadDashboard(); }
+};
+});
+}
+async function loadDashboard() {
+const r = await rpc("ops_qx9ypc_dashboard", {
+p_admin_key: adminKey,
+p_module_filter: document.getElementById("fltModule").value,
+p_status_filter: document.getElementById("fltStatus").value,
+p_search: document.getElementById("inpSearch").value.trim()
+});
+if (!r.ok) {
+document.getElementById("loginCard").style.display = "block";
+document.getElementById("dashArea").style.display = "none";
+document.getElementById("btnAdminLogout").style.display = "none";
+document.getElementById("btnTopRefresh").style.display = "none";
+document.getElementById("loginMsg").textContent = "❌ " + (r.error || "验证失败");
+document.getElementById("loginMsg").style.color = "var(--bad)";
+return false;
+}
+sessionStorage.setItem(ADMIN_SESSION_KEY, adminKey);
+document.getElementById("loginCard").style.display = "none";
+document.getElementById("dashArea").style.display = "block";
+document.getElementById("btnAdminLogout").style.display = "inline-flex";
+document.getElementById("btnTopRefresh").style.display = "inline-flex";
+const st = r.stats || {};
+document.getElementById("userStatsGrid").innerHTML = [
+{ k: "all", cls: "", num: st.total_users || 0, lbl: "总注册用户" },
+{ k: "paid", cls: "st-ok", num: st.users_paid || 0, lbl: "已付费用户" },
+{ k: "trial", cls: "", num: st.users_trial || 0, lbl: "仅试刷用户" },
+{ k: "full_dev", cls: "st-warn", num: st.users_full_devices || 0, lbl: "设备已满 (2/2)" },
+{ k: "banned", cls: "st-bad", num: st.users_banned || 0, lbl: "已封禁用户" }
+].map(x => `<button type="button" class="stat ${x.cls}" data-jump-user="${x.k}" data-lbl="${x.lbl}">
+<span class="arrow">↗</span><div class="num">${x.num}</div><div class="lbl">${x.lbl}</div>
+</button>`).join("");
+document.getElementById("codeStatsGrid").innerHTML = [
+{ k: "history", cls: "", u: st.hs_used || 0, un: st.hs_unused || 0, lbl: "近代史单选 (HS)" },
+{ k: "essay", cls: "", u: st.hm_used || 0, un: st.hm_unused || 0, lbl: "历史导图 (HM)" },
+{ k: "econ", cls: "", u: st.ec_used || 0, un: st.ec_unused || 0, lbl: "西方经济 (EC)" },
+{ k: "daofa", cls: "", u: st.df_used || 0, un: st.df_unused || 0, lbl: "道法客观 (DF)" },
+{ k: "daofa_essay", cls: "", u: st.dm_used || 0, un: st.dm_unused || 0, lbl: "道法导图 (DM)" },
+{ k: "bundle", cls: "st-mx", u: st.mx_used || 0, un: st.mx_unused || 0, lbl: "多科组合卡 (MX)" }
+].map(x => `<button type="button" class="stat ${x.cls}" data-jump-code="${x.k}" data-lbl="${x.lbl}">
+<span class="arrow">↗</span><div class="num">${x.u} / ${x.u + x.un}</div><div class="lbl">${x.lbl}</div>
+</button>`).join("");
+document.querySelectorAll("[data-jump-user]").forEach(b => {
+b.onclick = () => {
+document.getElementById("fltUserStatus").value = b.dataset.jumpUser;
+document.getElementById("fltUserModule").value = "all";
+document.getElementById("inpUserSearch").value = "";
+userLimit = 15;
+renderUsersView();
+jumpToSection("secUsers", `已跳转：${b.dataset.lbl}`);
+};
+});
+document.querySelectorAll("[data-jump-code]").forEach(b => {
+b.onclick = async () => {
+document.getElementById("fltModule").value = b.dataset.jumpCode;
+document.getElementById("fltStatus").value = "all";
+document.getElementById("inpSearch").value = "";
+codeLimit = 15;
+await loadDashboard();
+jumpToSection("secCodes", `已跳转：${b.dataset.lbl}`);
+};
+});
+const loaded = (st.banks_loaded || []).map(m => MOD_LABEL[m] || m).join("、") || "⚠️ 尚未导入题库";
+document.getElementById("bankStatusNote").textContent = "已入库题库：" + loaded;
+allCodesCache = r.codes || [];
+allUsersCache = r.users || [];
+renderCodesView();
+renderUsersView();
+return true;
+}
+document.getElementById("btnAdminLogin").onclick = () => {
+adminKey = document.getElementById("inpAdminKey").value.trim();
+if (adminKey) loadDashboard();
+};
+document.getElementById("inpAdminKey").addEventListener("keydown", e => {
+if (e.key === "Enter") document.getElementById("btnAdminLogin").click();
+});
+document.getElementById("btnTopRefresh").onclick = async () => {
+await loadDashboard();
+showToast("数据已刷新");
+};
+document.getElementById("btnAdminLogout").onclick = () => {
+adminKey = "";
+sessionStorage.removeItem(ADMIN_SESSION_KEY);
+document.getElementById("loginCard").style.display = "block";
+document.getElementById("dashArea").style.display = "none";
+document.getElementById("btnAdminLogout").style.display = "none";
+document.getElementById("btnTopRefresh").style.display = "none";
+};
+document.getElementById("btnGenCodes").onclick = async () => {
+const mods = getSelectedModules();
+const msg = document.getElementById("genMsg");
+if (!mods.length) {
+msg.textContent = "❌ 请至少勾选 1 个要解锁的模块";
+msg.style.color = "var(--bad)";
+return;
+}
+const cnt = parseInt(document.getElementById("inpCount").value, 10) || 10;
+const note = document.getElementById("inpNote").value.trim();
+msg.textContent = "生成中...";
+msg.style.color = "var(--muted)";
+const r = await rpc("ops_qx9ypc_generate_codes", {
+p_admin_key: adminKey,
+p_module: mods.length === 1 ? mods[0] : "bundle",
+p_count: cnt,
+p_note: note,
+p_modules: mods
+});
+if (!r.ok) {
+msg.textContent = "❌ " + (r.error || "生成失败");
+msg.style.color = "var(--bad)";
+return;
+}
+const names = mods.map(m => MOD_SHORT[m] || m).join(" + ");
+lastGenTag = mods.length === 1 ? mods[0] : `组合_${mods.length}科`;
+msg.textContent = `✅ 已生成 ${r.count} 个【${names}】一次性兑换码！`;
+msg.style.color = "var(--ok)";
+document.getElementById("txtGenCodes").value = (r.codes || []).join("\n");
+document.getElementById("genResultWrap").style.display = "block";
+codeLimit = 15;
+loadDashboard();
+};
+document.getElementById("btnCopyCodes").onclick = e => copyText(document.getElementById("txtGenCodes").value, e.currentTarget);
+document.getElementById("btnDownloadTxt").onclick = () => {
+const blob = new Blob([document.getElementById("txtGenCodes").value], { type: "text/plain;charset=utf-8" });
+const a = document.createElement("a");
+a.href = URL.createObjectURL(blob);
+a.download = `卡密_${lastGenTag}_${new Date().toISOString().slice(0,10)}.txt`;
+a.click();
+};
+document.getElementById("fltModule").onchange = () => { codeLimit = 15; loadDashboard(); };
+document.getElementById("fltStatus").onchange = () => { codeLimit = 15; loadDashboard(); };
+document.getElementById("inpSearch").oninput = () => {
+clearTimeout(searchTimer);
+searchTimer = setTimeout(() => { codeLimit = 15; loadDashboard(); }, 280);
+};
+document.getElementById("fltUserStatus").onchange = () => { userLimit = 15; renderUsersView(); };
+document.getElementById("fltUserModule").onchange = () => { userLimit = 15; renderUsersView(); };
+document.getElementById("inpUserSearch").oninput = () => { userLimit = 15; renderUsersView(); };
+syncModPickerUI();
+if (adminKey) loadDashboard();
