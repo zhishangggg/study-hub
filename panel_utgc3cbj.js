@@ -318,7 +318,6 @@ document.getElementById("userStatsGrid").innerHTML = [
 { k: "all", cls: "", num: st.total_users || 0, lbl: "总注册用户" },
 { k: "paid", cls: "st-ok", num: st.users_paid || 0, lbl: "已付费用户" },
 { k: "trial", cls: "", num: st.users_trial || 0, lbl: "仅试刷用户" },
-{ k: "full_dev", cls: "st-warn", num: st.users_full_devices || 0, lbl: "设备已满 (2/2)" },
 { k: "banned", cls: "st-bad", num: st.users_banned || 0, lbl: "已封禁用户" }
 ].map(x => `<button type="button" class="stat ${x.cls}" data-jump-user="${x.k}" data-lbl="${x.lbl}">
 <span class="arrow">↗</span><div class="num">${x.num}</div><div class="lbl">${x.lbl}</div>
