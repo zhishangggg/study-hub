@@ -379,13 +379,15 @@ msg.textContent = r.error || "兑换失败";
 msg.className = "form-msg err";
 return;
 }
-const modLabel = {
+const MOD_NAMES = {
 history: "📚 近代史单选（431题）",
 essay: "🧠 历史大题导图（28题）",
 econ: "📈 西方经济（102题）",
 daofa: "⚖️ 道法客观题（209题）",
 daofa_essay: "🗺️ 道法大题导图（71题）"
-}[r.unlocked_module] || r.unlocked_module;
+};
+const modsArr = Array.isArray(r.unlocked_modules) && r.unlocked_modules.length ? r.unlocked_modules : [r.unlocked_module];
+const modLabel = modsArr.map(m => MOD_NAMES[m] || m).join(" + ");
 msg.textContent = `🎉 核销成功！已永久解锁【${modLabel}】，该兑换码已自动失效。`;
 msg.className = "form-msg ok";
 document.getElementById("inpRedeemCode").value = "";
