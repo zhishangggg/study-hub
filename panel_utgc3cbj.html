@@ -139,15 +139,17 @@ th{background:#f7f9fd;color:var(--muted);font-weight:700;white-space:nowrap}
         <span class="mode-preview" id="genModePreview">单科卡密 · 前缀 HS-</span>
       </div>
       <div class="preset-bar">
-        <button type="button" class="btn btn-sm" data-preset="all">全选 5 科</button>
+        <button type="button" class="btn btn-sm" data-preset="all">全选 6 科</button>
         <button type="button" class="btn btn-sm" data-preset="his_pack">近现代史全套</button>
+        <button type="button" class="btn btn-sm" data-preset="econ_pack">微观经济全套</button>
         <button type="button" class="btn btn-sm" data-preset="df_pack">道法全套</button>
         <button type="button" class="btn btn-sm" data-preset="clear">清空</button>
       </div>
       <div class="mod-picker" id="modPicker">
         <label class="mod-chip on"><input type="checkbox" value="history" checked /><span class="ck">✓</span>📚 近代史单选</label>
         <label class="mod-chip"><input type="checkbox" value="essay" /><span class="ck">✓</span>🧠 历史导图</label>
-        <label class="mod-chip"><input type="checkbox" value="econ" /><span class="ck">✓</span>📈 西方经济</label>
+        <label class="mod-chip"><input type="checkbox" value="econ" /><span class="ck">✓</span>📈 微观章节</label>
+        <label class="mod-chip"><input type="checkbox" value="econ_exam" /><span class="ck">✓</span>📄 微观真题</label>
         <label class="mod-chip"><input type="checkbox" value="daofa" /><span class="ck">✓</span>⚖️ 道法客观</label>
         <label class="mod-chip"><input type="checkbox" value="daofa_essay" /><span class="ck">✓</span>🗺️ 道法导图</label>
       </div>
@@ -176,7 +178,8 @@ th{background:#f7f9fd;color:var(--muted);font-weight:700;white-space:nowrap}
           <option value="bundle">🎁 多科组合卡 (MX)</option>
           <option value="history">📚 近代史单选 (HS)</option>
           <option value="essay">🧠 历史导图 (HM)</option>
-          <option value="econ">📈 西方经济 (EC)</option>
+          <option value="econ">📈 微观章节 (EC)</option>
+          <option value="econ_exam">📄 微观真题 (EE)</option>
           <option value="daofa">⚖️ 道法客观 (DF)</option>
           <option value="daofa_essay">🗺️ 道法导图 (DM)</option>
         </select>
@@ -215,10 +218,11 @@ th{background:#f7f9fd;color:var(--muted);font-weight:700;white-space:nowrap}
           <option value="all">全部已解锁模块</option>
           <option value="history">已解锁 · 近代史单选</option>
           <option value="essay">已解锁 · 历史导图</option>
-          <option value="econ">已解锁 · 西方经济</option>
+          <option value="econ">已解锁 · 微观章节</option>
+          <option value="econ_exam">已解锁 · 微观真题</option>
           <option value="daofa">已解锁 · 道法客观</option>
           <option value="daofa_essay">已解锁 · 道法导图</option>
-          <option value="all5">🌟 五科全解锁</option>
+          <option value="all6">🌟 六科全解锁</option>
         </select>
         <input class="inp search-col" id="inpUserSearch" type="text" placeholder="搜索用户名（实时筛选）" />
       </div>

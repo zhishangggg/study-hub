@@ -35,12 +35,13 @@ return list;
 }
 function getScopeName() {
 const subj = SUBJECTS[state.subject];
-if (state.scope === "all") return `全部 ${subj.chapters.length} 章`;
+if (state.scope === "all") return state.subject === "econ_exam" ? "完整真题卷" : `全部 ${subj.chapters.length} 章`;
 if (state.scope === "wrong") {
 if (state.subject === "history") return "历史错题本";
 if (isEssaySubject(state.subject)) return "重点再背大题";
 if (state.subject === "daofa") return "道法错题本";
-return "经济学错题本";
+if (state.subject === "econ_exam") return "真题错题本";
+return "微观经济错题本";
 }
 if (state.scope === "orig_wrong") return "原卷历史错题";
 if (state.scope === "mcq_only") return "仅单项选择题";
@@ -52,6 +53,7 @@ if (state.scope === "unmastered") return "未背熟大题";
 const cid = parseInt(state.scope.slice(2), 10);
 const ch = subj.chapters.find(c => c.id === cid);
 if (!ch) return "全部";
+if (state.subject === "econ_exam") return `第 ${cid} 部分`;
 return cid === 0 ? "绪论" : `第 ${cid} 章`;
 }
 const COURSES = {
@@ -63,11 +65,12 @@ branches: [
 ]
 },
 econ_group: {
-label: "西方经济",
+label: "微观经济",
 branches: [
-{ id: "econ_all", subject: "econ", scope: "all", label: "📘 综合练习", count: 102 },
+{ id: "econ_all", subject: "econ", scope: "all", label: "📘 综合练习", count: 104 },
 { id: "econ_mcq", subject: "econ", scope: "mcq_only", label: "📝 单选题", count: 94 },
-{ id: "econ_calc", subject: "econ", scope: "calc_only", label: "🧮 计算大题", count: 8 }
+{ id: "econ_calc", subject: "econ", scope: "calc_only", label: "🧮 计算大题", count: 10 },
+{ id: "econ_exam", subject: "econ_exam", scope: "all", label: "📄 往年真题卷", count: 34 }
 ]
 },
 daofa_group: {
@@ -85,7 +88,7 @@ daofa_group: { subject: "daofa", scope: "all" }
 };
 function getCourseIdForSubject(subj) {
 if (subj === "history" || subj === "essay") return "history_group";
-if (subj === "econ") return "econ_group";
+if (subj === "econ" || subj === "econ_exam") return "econ_group";
 return "daofa_group";
 }
 function renderSubnav() {
@@ -95,10 +98,13 @@ const box = document.getElementById("subnavTabs");
 if (!box || !course) return;
 box.innerHTML = `<span class="subnav-label">${course.label} ▸</span>` + course.branches.map(br => {
 const isActive = courseId === "econ_group"
-? (br.scope === "all" ? (state.scope !== "mcq_only" && state.scope !== "calc_only") : state.scope === br.scope)
+? (br.subject === "econ_exam"
+? state.subject === "econ_exam"
+: (state.subject === "econ" && (br.scope === "all" ? (state.scope !== "mcq_only" && state.scope !== "calc_only") : state.scope === br.scope)))
 : (state.subject === br.subject);
 const unlocked = Boolean(authState && authState.unlocks && authState.unlocks[br.subject]);
-const prefix = courseId === "econ_group" && br.scope !== "all" ? "" : (unlocked ? "✅ " : "🔒 ");
+const showLock = !(courseId === "econ_group" && br.subject === "econ" && br.scope !== "all");
+const prefix = showLock ? (unlocked ? "✅ " : "🔒 ") : "";
 return `<button class="subnav-tab ${isActive ? "active" : ""}" data-sub-subject="${br.subject}" data-sub-scope="${br.scope}" type="button"><span>${br.label}</span><span class="subject-count">${prefix}${br.count}</span></button>`;
 }).join("");
 box.querySelectorAll(".subnav-tab").forEach(btn => {
@@ -185,19 +191,26 @@ items = [
 { key: "multi_only", label: "仅多项选择题", count: multiCount },
 { key: "tf_only", label: "仅判断题", count: tfCount },
 ];
+} else if (state.subject === "econ_exam") {
+items = [
+{ key: "all", label: "完整真题卷（全 5 大题）", count: allSubj.length },
+{ key: "wrong", label: "真题错题本", count: wrongCount },
+];
 } else {
 const mcqCount = allSubj.filter(q => q.type === "mcq").length;
 const calcCount = allSubj.filter(q => q.type === "calc").length;
 items = [
 { key: "all", label: `全部 ${subj.chapters.length} 章练习`, count: allSubj.length },
-{ key: "wrong", label: "经济学错题本", count: wrongCount },
+{ key: "wrong", label: "微观经济错题本", count: wrongCount },
 { key: "mcq_only", label: "仅单项选择题", count: mcqCount },
 { key: "calc_only", label: "仅计算题（大题）", count: calcCount },
 ];
 }
 subj.chapters.forEach(ch => {
-const chLabel = ch.id === 0 ? "绪论" : `第${CN_NUMS[ch.id - 1]}章`;
-const sub = ch.title.replace(/^(绪论|第[一二三四五六七八九十]章)\s*/, "").replace(/（.*）/, "");
+const chLabel = state.subject === "econ_exam"
+? `第${CN_NUMS[ch.id - 1]}部分`
+: (ch.id === 0 ? "绪论" : `第${CN_NUMS[ch.id - 1]}章`);
+const sub = ch.title.replace(/^(绪论|第[一二三四五六七八九十][章部分])\s*/, "").replace(/（.*）/, "");
 items.push({
 key: `ch${ch.id}`,
 label: chLabel,
@@ -427,9 +440,66 @@ const selfStatusHtml = userAns === "SELF_OK"
 ? `<span style="color:var(--bad);font-weight:700;font-size:12.5px;">已记入错题本</span>`
 : "";
 const toggleDisabled = (state.mode === "exam" && !state.examSubmitted);
+const tagLabel = q.tag || "计算大题";
+const diagramHtml = q.diagram === "pc_short_run" ? `
+<div class="calc-diagram-box">
+<svg viewBox="0 0 760 270" width="760" height="270" xmlns="http://www.w3.org/2000/svg" aria-label="完全竞争厂商短期均衡示意图">
+  <rect x="0" y="0" width="760" height="270" fill="#ffffff"/>
+  <text x="185" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">（1）利润最大化均衡：MR = SMC（且 SMC 上升）</text>
+  <line x1="48" y1="230" x2="345" y2="230" stroke="#334155" stroke-width="1.6"/>
+  <line x1="48" y1="230" x2="48" y2="38" stroke="#334155" stroke-width="1.6"/>
+  <text x="350" y="234" font-size="12" fill="#334155">Q</text>
+  <text x="36" y="42" font-size="12" fill="#334155">P,C</text>
+  <text x="34" y="242" font-size="11" fill="#64748b">O</text>
+  <line x1="48" y1="115" x2="330" y2="115" stroke="#0b4f5c" stroke-width="2"/>
+  <text x="334" y="119" font-size="11" font-weight="700" fill="#0b4f5c">d (P=AR=MR)</text>
+  <text x="24" y="119" font-size="11" font-weight="700" fill="#0b4f5c">P*</text>
+  <path d="M 85 165 Q 130 215 175 165 T 275 55" fill="none" stroke="#dc2626" stroke-width="2.2"/>
+  <text x="280" y="60" font-size="11.5" font-weight="700" fill="#dc2626">SMC</text>
+  <circle cx="222" cy="115" r="4" fill="#0b4f5c"/>
+  <text x="229" y="108" font-size="12" font-weight="700" fill="#0b4f5c">E</text>
+  <line x1="222" y1="115" x2="222" y2="230" stroke="#94a3b8" stroke-dasharray="4 3" stroke-width="1.2"/>
+  <text x="216" y="245" font-size="11" font-weight="700" fill="#0b4f5c">Q*</text>
+  <line x1="150" y1="115" x2="150" y2="230" stroke="#cbd5e1" stroke-dasharray="3 3" stroke-width="1"/>
+  <text x="143" y="245" font-size="11" fill="#64748b">Q₁</text>
+  <text x="128" y="260" font-size="10.5" fill="#15803d">MR&gt;SMC 增产→</text>
+  <line x1="265" y1="73" x2="265" y2="230" stroke="#cbd5e1" stroke-dasharray="3 3" stroke-width="1"/>
+  <text x="259" y="245" font-size="11" fill="#64748b">Q₂</text>
+  <text x="235" y="260" font-size="10.5" fill="#b91c1c">←MR&lt;SMC 减产</text>
+  <text x="565" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">（2）短期均衡五种情形（P₁～P₅）</text>
+  <line x1="420" y1="230" x2="735" y2="230" stroke="#334155" stroke-width="1.6"/>
+  <line x1="420" y1="230" x2="420" y2="38" stroke="#334155" stroke-width="1.6"/>
+  <text x="740" y="234" font-size="12" fill="#334155">Q</text>
+  <text x="408" y="42" font-size="12" fill="#334155">P,C</text>
+  <path d="M 455 170 Q 535 215 620 175 T 695 130" fill="none" stroke="#2563eb" stroke-width="2"/>
+  <text x="698" y="134" font-size="11" font-weight="700" fill="#2563eb">AVC</text>
+  <path d="M 455 95 Q 555 182 655 110 T 705 68" fill="none" stroke="#7c3aed" stroke-width="2"/>
+  <text x="708" y="72" font-size="11" font-weight="700" fill="#7c3aed">SAC</text>
+  <path d="M 465 185 Q 505 225 545 191 Q 585 152 630 55" fill="none" stroke="#dc2626" stroke-width="2.2"/>
+  <text x="634" y="60" font-size="11" font-weight="700" fill="#dc2626">SMC</text>
+  <line x1="420" y1="78" x2="700" y2="78" stroke="#15803d" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <text x="398" y="82" font-size="10.5" font-weight="700" fill="#15803d">P₅</text>
+  <text x="645" y="74" font-size="10" fill="#15803d">超额利润(P&gt;SAC)</text>
+  <line x1="420" y1="146" x2="700" y2="146" stroke="#0b4f5c" stroke-width="1.3"/>
+  <text x="398" y="150" font-size="10.5" font-weight="700" fill="#0b4f5c">P₄</text>
+  <circle cx="575" cy="146" r="3.5" fill="#7c3aed"/>
+  <text x="582" y="142" font-size="10" fill="#7c3aed">收支相抵点(π=0)</text>
+  <line x1="420" y1="168" x2="700" y2="168" stroke="#d97706" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <text x="398" y="172" font-size="10.5" font-weight="700" fill="#d97706">P₃</text>
+  <text x="615" y="164" font-size="10" fill="#d97706">亏损但继续生产</text>
+  <line x1="420" y1="191" x2="700" y2="191" stroke="#b91c1c" stroke-width="1.3"/>
+  <text x="398" y="195" font-size="10.5" font-weight="700" fill="#b91c1c">P₂</text>
+  <circle cx="545" cy="191" r="3.5" fill="#2563eb"/>
+  <text x="552" y="205" font-size="10" fill="#b91c1c">停止营业点(P=min AVC)</text>
+  <line x1="420" y1="212" x2="700" y2="212" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <text x="398" y="216" font-size="10.5" font-weight="700" fill="#64748b">P₁</text>
+  <text x="618" y="224" font-size="10" fill="#64748b">停产(P&lt;AVC)</text>
+</svg>
+</div>` : "";
 const solHtml = showSol ? `
 <div class="calc-solution-box">
 <div style="font-weight:700;color:var(--primary);margin-bottom:6px;">参考解答步骤：</div>
+${diagramHtml}
 <div class="calc-solution-steps">${escapeHtml(q.solution)}</div>
 <div class="calc-note"><strong>要点解析：</strong>${escapeHtml(q.note)}</div>
 </div>
@@ -437,9 +507,9 @@ const solHtml = showSol ? `
 return `
 <article class="q-card ${isFocused ? "focused" : ""}" id="card-${q.uid}" data-uid="${q.uid}">
 <div class="q-meta">
-<span>第 ${idx + 1} 题 · ${chShort} 计算题 ${q.origNo || ""}</span>
+<span>第 ${idx + 1} 题 · ${chShort} ${escapeHtml(tagLabel)} ${q.origNo || ""}</span>
 <span class="q-meta-right">
-<span class="q-tag calc-tag">计算大题</span>
+<span class="q-tag calc-tag">${escapeHtml(tagLabel)}</span>
 ${redoBtnHtml}
 ${pinBtnHtml}
 </span>
@@ -480,7 +550,7 @@ const typeTagHtml = isMulti
 ? `<span class="q-tag multi-tag">多选题</span>`
 : isTf
 ? `<span class="q-tag tf-tag">判断题</span>`
-: (state.subject === "daofa" ? `<span class="q-tag mcq-tag">单选题</span>` : "");
+: ((state.subject === "daofa" || state.subject === "econ_exam") ? `<span class="q-tag mcq-tag">单选题</span>` : "");
 const optKeys = isTf ? ["T", "F"] : ["A", "B", "C", "D"];
 const optsHtml = q.options.map((opt, oi) => {
 const letter = optKeys[oi];
@@ -545,11 +615,12 @@ if (!authState.unlocks[state.subject]) {
 const totals = {
 history: "431 道全十章单选题与逐题解析",
 essay: "28 道全七章大题思维导图与挖空背诵",
-econ: "94 道单选 + 8 道计算题与详细步骤",
+econ: "94 道单选 + 10 道计算题与详细步骤",
+econ_exam: "34 道往年真题（15 单选 + 10 判断 + 5 名解 + 3 计算 + 1 论述作图）",
 daofa: "209 道全七章客观题（单选+多选+判断）与逐题解析",
 daofa_essay: "71 道全七章道法大题思维导图与挖空背诵"
 };
-const prefixes = { history: "HS-", essay: "HM-", econ: "EC-", daofa: "DF-", daofa_essay: "DM-" };
+const prefixes = { history: "HS-", essay: "HM-", econ: "EC-", econ_exam: "EE-", daofa: "DF-", daofa_essay: "DM-" };
 container.insertAdjacentHTML("beforeend", `
 <div class="paywall-end-card">
 <h3>🔒 以上为免费试刷内容</h3>

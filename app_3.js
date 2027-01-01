@@ -353,7 +353,7 @@ authState.token = "";
 authState.username = "";
 authState.devices = [];
 saveAuthLocal();
-applyUnlocksAndBanks({ history: false, essay: false, econ: false }, {});
+applyUnlocksAndBanks({ history: false, essay: false, econ: false, econ_exam: false, daofa: false, daofa_essay: false }, {});
 setSyncBadge("", "试刷模式");
 updateAuthUI();
 });
@@ -382,7 +382,8 @@ return;
 const MOD_NAMES = {
 history: "📚 近代史单选（431题）",
 essay: "🧠 历史大题导图（28题）",
-econ: "📈 西方经济（102题）",
+econ: "📈 微观经济章节题（104题）",
+econ_exam: "📄 微观经济往年真题卷（34题）",
 daofa: "⚖️ 道法客观题（209题）",
 daofa_essay: "🗺️ 道法大题导图（71题）"
 };
@@ -405,6 +406,7 @@ const SUBJECT_THEME_COLORS = {
 history: "#1d3b66",
 essay: "#8b2635",
 econ: "#0f5c52",
+econ_exam: "#0b4f5c",
 daofa: "#4c3b8a",
 daofa_essay: "#9c4221"
 };

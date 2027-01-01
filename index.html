@@ -26,7 +26,7 @@
 <div class="home-nav-links">
 <button class="home-nav-link active" type="button" data-home-action="stay">首页</button>
 <button class="home-nav-link" type="button" data-home-enter="history">近现代史</button>
-<button class="home-nav-link" type="button" data-home-enter="econ">西方经济</button>
+<button class="home-nav-link" type="button" data-home-enter="econ">微观经济</button>
 <button class="home-nav-link" type="button" data-home-enter="daofa">道德与法治</button>
 <button class="home-nav-link" type="button" data-home-wrong="1">错题本</button>
 <button class="home-nav-link" type="button" data-open-donate="1">☕ 打赏</button>
@@ -105,8 +105,8 @@
 <div class="home-subj-left">
 <span class="home-subj-bar"></span>
 <div>
-<div class="home-subj-name">西方经济</div>
-<div class="home-subj-meta">94 单选 + 8 计算步骤解析</div>
+<div class="home-subj-name">微观经济</div>
+<div class="home-subj-meta">104 章节题 + 34 往年真题卷</div>
 </div>
 </div>
 <span class="home-subj-badge" id="homeBadgeEcon">🔒 试刷</span>
@@ -124,7 +124,7 @@
 </div>
 <div class="home-live-pill">
 <span class="home-live-dot"></span>
-<span>841+ 题已收录 · 更多科目与题库持续更新中</span>
+<span>877+ 题已收录 · 更多科目与题库持续更新中</span>
 </div>
 </div>
 <div class="home-footer-note">网页直开 · 0 下载 · 支持手机与电脑任意 2 台设备云同步</div>
@@ -139,8 +139,8 @@
 <span class="subject-count" id="tabBadgeHistoryGroup">459</span>
 </button>
 <button class="subject-tab" data-course="econ_group">
-<span>📈 西方经济</span>
-<span class="subject-count" id="tabBadgeEconGroup">🔒 102</span>
+<span>📈 微观经济</span>
+<span class="subject-count" id="tabBadgeEconGroup">🔒 138</span>
 </button>
 <button class="subject-tab" data-course="daofa_group">
 <span>⚖️ 道德与法治</span>
@@ -307,18 +307,19 @@
 </div>
 <button class="btn btn-danger" id="btnLogout" type="button">退出登录</button>
 </div>
-<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px;">五模块独立解锁状态</div>
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px;">六模块独立解锁状态</div>
 <div class="unlock-grid">
 <div class="unlock-chip" id="chipHistory">📚 近代史单选<br/><span id="chipHistorySt">未解锁</span></div>
 <div class="unlock-chip" id="chipEssay">🧠 历史导图<br/><span id="chipEssaySt">未解锁</span></div>
-<div class="unlock-chip" id="chipEcon">📈 西方经济<br/><span id="chipEconSt">未解锁</span></div>
+<div class="unlock-chip" id="chipEcon">📈 微观章节<br/><span id="chipEconSt">未解锁</span></div>
+<div class="unlock-chip" id="chipEconExam">📄 微观真题<br/><span id="chipEconExamSt">未解锁</span></div>
 <div class="unlock-chip" id="chipDaofa">⚖️ 道法客观<br/><span id="chipDaofaSt">未解锁</span></div>
 <div class="unlock-chip" id="chipDaofaEssay">🗺️ 道法导图<br/><span id="chipDaofaEssaySt">未解锁</span></div>
 </div>
 <div class="form-group">
-<label for="inpRedeemCode">输入一次性兑换码（分模块单独核销，用完即失效）</label>
+<label for="inpRedeemCode">输入一次性兑换码（支持单科或组合卡密，用完即失效）</label>
 <div style="display:flex;gap:8px;">
-<input class="form-input" id="inpRedeemCode" type="text" placeholder="HS- / HM- / EC- / DF- / DM- 开头卡密" style="text-transform:uppercase;font-family:monospace;font-weight:700;" />
+<input class="form-input" id="inpRedeemCode" type="text" placeholder="HS / HM / EC / EE / DF / DM / MX 卡密" style="text-transform:uppercase;font-family:monospace;font-weight:700;" />
 <button class="btn btn-primary" id="btnDoRedeem" type="button" style="flex-shrink:0;padding:0 16px;font-weight:700;">核销</button>
 </div>
 </div>

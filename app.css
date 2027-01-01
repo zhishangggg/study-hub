@@ -1,5 +1,8 @@
 :root{--header-h:56px;--visible-header-h:56px;--bg:#f6f5f0;--surface:#ffffff;--surface-soft:#faf9f5;--ink:#1f242d;--muted:#5f6775;--border:#e3e0d7;--primary:#1d3b66;--primary-hover:#162e50;--primary-soft:#edf2fa;--primary-ring:rgba(29,59,102,0.14);--accent:#9f2b2b;--ok:#1f7a4c;--ok-bg:#ebf7f0;--bad:#b4232c;--bad-bg:#fdeeee;--radius:12px;--shadow:0 2px 10px rgba(20,30,50,0.05);}
 body[data-subject="econ"]{--primary:#0f5c52;--primary-hover:#0a453e;--primary-soft:#e6f4f1;--primary-ring:rgba(15,92,82,0.15);}
+body[data-subject="econ_exam"]{--primary:#0b4f5c;--primary-hover:#083a44;--primary-soft:#e6f3f6;--primary-ring:rgba(11,79,92,0.16);}
+.calc-diagram-box{margin:8px 0 12px;padding:10px;background:#fff;border:1px solid var(--border);border-radius:10px;overflow-x:auto;}
+.calc-diagram-box svg{display:block;max-width:100%;height:auto;margin:0 auto;}
 body[data-subject="essay"]{--primary:#8b2635;--primary-hover:#6e1b28;--primary-soft:#fdf0f2;--primary-ring:rgba(139,38,53,0.16);}
 body[data-subject="daofa"]{--primary:#4c3b8a;--primary-hover:#3a2b6e;--primary-soft:#f1eefc;--primary-ring:rgba(76,59,138,0.16);}
 body[data-subject="daofa_essay"]{--primary:#9c4221;--primary-hover:#7b341e;--primary-soft:#fef3ec;--primary-ring:rgba(156,66,33,0.16);}

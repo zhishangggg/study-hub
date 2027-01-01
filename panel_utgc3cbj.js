@@ -9,7 +9,8 @@ let searchTimer = null;
 const MOD_LABEL = {
 history: "📚 近代史单选",
 essay: "🧠 历史导图",
-econ: "📈 西方经济",
+econ: "📈 微观章节",
+econ_exam: "📄 微观真题",
 daofa: "⚖️ 道法客观",
 daofa_essay: "🗺️ 道法导图",
 bundle: "🎁 多科组合"
@@ -17,11 +18,12 @@ bundle: "🎁 多科组合"
 const MOD_SHORT = {
 history: "近代史单选",
 essay: "历史导图",
-econ: "西方经济",
+econ: "微观章节",
+econ_exam: "微观真题",
 daofa: "道法客观",
 daofa_essay: "道法导图"
 };
-const PREFIX_MAP = { history: "HS", essay: "HM", econ: "EC", daofa: "DF", daofa_essay: "DM" };
+const PREFIX_MAP = { history: "HS", essay: "HM", econ: "EC", econ_exam: "EE", daofa: "DF", daofa_essay: "DM" };
 function esc(s) {
 return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 }
@@ -116,8 +118,9 @@ document.querySelectorAll('#modPicker input[type="checkbox"]').forEach(cb => cb.
 document.querySelectorAll("[data-preset]").forEach(btn => {
 btn.addEventListener("click", () => {
 const p = btn.dataset.preset;
-const set = p === "all" ? ["history","essay","econ","daofa","daofa_essay"]
+const set = p === "all" ? ["history","essay","econ","econ_exam","daofa","daofa_essay"]
 : p === "his_pack" ? ["history","essay"]
+: p === "econ_pack" ? ["econ","econ_exam"]
 : p === "df_pack" ? ["daofa","daofa_essay"] : [];
 document.querySelectorAll('#modPicker input[type="checkbox"]').forEach(cb => { cb.checked = set.includes(cb.value); });
 syncModPickerUI();
@@ -203,8 +206,8 @@ const st = document.getElementById("fltUserStatus").value;
 const mod = document.getElementById("fltUserModule").value;
 const q = document.getElementById("inpUserSearch").value.trim().toLowerCase();
 return allUsersCache.filter(u => {
-const isPaid = !!(u.unlock_history || u.unlock_essay || u.unlock_econ || u.unlock_daofa || u.unlock_daofa_essay);
-const isAll5 = !!(u.unlock_history && u.unlock_essay && u.unlock_econ && u.unlock_daofa && u.unlock_daofa_essay);
+const isPaid = !!(u.unlock_history || u.unlock_essay || u.unlock_econ || u.unlock_econ_exam || u.unlock_daofa || u.unlock_daofa_essay);
+const isAll6 = !!(u.unlock_history && u.unlock_essay && u.unlock_econ && u.unlock_econ_exam && u.unlock_daofa && u.unlock_daofa_essay);
 if (st === "paid" && (u.banned || !isPaid)) return false;
 if (st === "trial" && (u.banned || isPaid)) return false;
 if (st === "normal" && u.banned) return false;
@@ -213,9 +216,10 @@ if (st === "full_dev" && (u.device_count || 0) < 2) return false;
 if (mod === "history" && !u.unlock_history) return false;
 if (mod === "essay" && !u.unlock_essay) return false;
 if (mod === "econ" && !u.unlock_econ) return false;
+if (mod === "econ_exam" && !u.unlock_econ_exam) return false;
 if (mod === "daofa" && !u.unlock_daofa) return false;
 if (mod === "daofa_essay" && !u.unlock_daofa_essay) return false;
-if (mod === "all5" && !isAll5) return false;
+if (mod === "all6" && !isAll6) return false;
 if (q && !String(u.username || "").toLowerCase().includes(q)) return false;
 return true;
 });
@@ -228,7 +232,8 @@ const buildTags = u => {
 const t = [];
 if (u.unlock_history) t.push(`<span class="pill ok">近代史单选</span>`);
 if (u.unlock_essay) t.push(`<span class="pill ok">历史导图</span>`);
-if (u.unlock_econ) t.push(`<span class="pill ok">西方经济</span>`);
+if (u.unlock_econ) t.push(`<span class="pill ok">微观章节</span>`);
+if (u.unlock_econ_exam) t.push(`<span class="pill ok">微观真题</span>`);
 if (u.unlock_daofa) t.push(`<span class="pill ok">道法客观</span>`);
 if (u.unlock_daofa_essay) t.push(`<span class="pill ok">道法导图</span>`);
 return t.length ? `<div class="tags">${t.join("")}</div>` : `<span class="pill muted">试刷用户</span>`;
@@ -325,7 +330,8 @@ document.getElementById("userStatsGrid").innerHTML = [
 document.getElementById("codeStatsGrid").innerHTML = [
 { k: "history", cls: "", u: st.hs_used || 0, un: st.hs_unused || 0, lbl: "近代史单选 (HS)" },
 { k: "essay", cls: "", u: st.hm_used || 0, un: st.hm_unused || 0, lbl: "历史导图 (HM)" },
-{ k: "econ", cls: "", u: st.ec_used || 0, un: st.ec_unused || 0, lbl: "西方经济 (EC)" },
+{ k: "econ", cls: "", u: st.ec_used || 0, un: st.ec_unused || 0, lbl: "微观章节 (EC)" },
+{ k: "econ_exam", cls: "", u: st.ee_used || 0, un: st.ee_unused || 0, lbl: "微观真题 (EE)" },
 { k: "daofa", cls: "", u: st.df_used || 0, un: st.df_unused || 0, lbl: "道法客观 (DF)" },
 { k: "daofa_essay", cls: "", u: st.dm_used || 0, un: st.dm_unused || 0, lbl: "道法导图 (DM)" },
 { k: "bundle", cls: "st-mx", u: st.mx_used || 0, un: st.mx_unused || 0, lbl: "多科组合卡 (MX)" }
