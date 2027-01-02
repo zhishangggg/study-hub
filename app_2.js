@@ -108,7 +108,28 @@ yuwen_group: { subject: "yuwen_essay", scope: "all" },
 python_group: { subject: "python_essay", scope: "all" },
 xigai_group: { subject: "xigai_essay", scope: "all" }
 };
+function applyDynamicCatalogToCourses(modules) {
+if (!Array.isArray(modules) || !modules.length) return;
+const byCourse = {};
+modules.forEach(m => {
+const cid = m.course_id || (m.module_key + "_group");
+if (!byCourse[cid]) byCourse[cid] = { label: (m.course_short || m.course_title || cid).replace(/^\S+\s+/, ""), items: [] };
+byCourse[cid].items.push(m);
+});
+Object.keys(byCourse).forEach(cid => {
+if (cid === "econ_group") return;
+const group = byCourse[cid];
+COURSES[cid] = {
+label: group.label,
+branches: group.items.map(m => ({ id: m.module_key, subject: m.module_key, scope: "all", label: m.branch_label || m.module_label, count: m.total_count || 0 }))
+};
+if (!lastSubByCourse[cid] && group.items[0]) lastSubByCourse[cid] = { subject: group.items[0].module_key, scope: "all" };
+});
+}
+window.applyDynamicCatalogToCourses = applyDynamicCatalogToCourses;
 function getCourseIdForSubject(subj) {
+const dm = (window.DYNAMIC_CATALOG_MAP || {})[subj];
+if (dm && dm.course_id) return dm.course_id;
 if (subj === "history" || subj === "essay") return "history_group";
 if (subj === "econ" || subj === "econ_exam") return "econ_group";
 if (subj === "yuwen_essay") return "yuwen_group";
@@ -145,6 +166,7 @@ state.focusedUid = null;
 lastSubByCourse[courseId] = { subject: nextSubj, scope: nextScope };
 savePrefs();
 renderAll();
+if (typeof ensureModuleBankLoaded === "function") ensureModuleBankLoaded(nextSubj);
 if (typeof triggerContentSwap === "function") triggerContentSwap();
 window.scrollTo({ top: 0, behavior: "smooth" });
 });
@@ -656,7 +678,7 @@ const prefixes = { history: "HS-", essay: "HM-", econ: "EC-", econ_exam: "EE-", 
 container.insertAdjacentHTML("beforeend", `
 <div class="paywall-end-card">
 <h3>🔒 以上为免费试刷内容</h3>
-<p>完整版包含 <strong>${totals[state.subject]}</strong>，支持 1/2/3/4 快捷键、错题重刷、手机电脑 2 台设备云同步。<br/>请使用 <strong>${prefixes[state.subject]}</strong> 开头的一次性兑换码解锁本模块。</p>
+<p>完整版包含 <strong>${totals[state.subject] || (((window.DYNAMIC_CATALOG_MAP || {})[state.subject] || {}).total_count + " 题完整内容")}</strong>，支持 1/2/3/4 快捷键、错题重刷、手机电脑 2 台设备云同步。<br/>请使用 <strong>${prefixes[state.subject] || ((((window.DYNAMIC_CATALOG_MAP || {})[state.subject] || {}).code_prefix || "MX") + "-")}</strong> 开头的一次性兑换码解锁本模块。</p>
 <button class="btn btn-primary" id="btnEndUnlock" type="button" style="padding:10px 22px;font-size:14.5px;font-weight:700;">🔑 立即登录 / 核销兑换码解锁</button>
 </div>
 `);

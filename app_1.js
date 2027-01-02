@@ -5,20 +5,15 @@ const CN_NUMS = ["一", "二", "三", "四", "五", "六", "七", "八", "九", 
 const QUESTIONS_BY_SUBJECT = { history: [], essay: [], econ: [], econ_exam: [], daofa: [], daofa_essay: [], xigai_essay: [], yuwen_essay: [], python_essay: [] };
 let QUESTION_MAP = {};
 function isEssaySubject(subj) {
+const meta = (window.DYNAMIC_CATALOG_MAP || {})[subj];
+if (meta && typeof meta.is_essay === "boolean") return meta.is_essay;
 return subj === "essay" || (typeof subj === "string" && subj.endsWith("_essay"));
 }
 function rebuildQuestionIndex() {
-QUESTIONS_BY_SUBJECT.history = [];
-QUESTIONS_BY_SUBJECT.essay = [];
-QUESTIONS_BY_SUBJECT.econ = [];
-QUESTIONS_BY_SUBJECT.econ_exam = [];
-QUESTIONS_BY_SUBJECT.daofa = [];
-QUESTIONS_BY_SUBJECT.daofa_essay = [];
-QUESTIONS_BY_SUBJECT.xigai_essay = [];
-QUESTIONS_BY_SUBJECT.yuwen_essay = [];
-QUESTIONS_BY_SUBJECT.python_essay = [];
+Object.keys(QUESTIONS_BY_SUBJECT).forEach(k => { QUESTIONS_BY_SUBJECT[k] = []; });
 QUESTION_MAP = {};
 Object.keys(SUBJECTS).forEach(subjKey => {
+if (!QUESTIONS_BY_SUBJECT[subjKey]) QUESTIONS_BY_SUBJECT[subjKey] = [];
 const subj = SUBJECTS[subjKey];
 (subj.chapters || []).forEach(ch => {
 (ch.questions || []).forEach(q => {
@@ -95,14 +90,149 @@ essayClozeOpen: {}   // `${uid}-b${bi}-i${ii}-k${ki}` -> true
 const AUTH_KEY = "study_cloud_auth_v1";
 const DEVICE_KEY = "study_cloud_device_id_v1";
 let syncTimer = null;
+const BANK_CACHE_PREFIX = "study_bank_cache_v1:";
+const CATALOG_CACHE_KEY = "study_catalog_cache_v1";
+window.DYNAMIC_CATALOG = [];
+window.DYNAMIC_CATALOG_MAP = {};
+window.LOADED_FULL_MODULES = {};
+const pendingBankLoads = {};
 const authState = {
 token: "",
 username: "",
 unlocks: { history: false, essay: false, econ: false, econ_exam: false, daofa: false, daofa_essay: false, xigai_essay: false, yuwen_essay: false, python_essay: false },
+bankVersions: {},
 devices: [],
 deviceCount: 0,
 authTab: "login"
 };
+function readCachedBank(mod, expectedVer) {
+try {
+const raw = localStorage.getItem(BANK_CACHE_PREFIX + mod);
+if (!raw) return null;
+const obj = JSON.parse(raw);
+if (!obj || !obj.data) return null;
+if (expectedVer && Number(obj.v || 0) < Number(expectedVer)) return null;
+return obj;
+} catch (e) { return null; }
+}
+function writeCachedBank(mod, ver, data) {
+const payload = JSON.stringify({ v: Number(ver || 0), ts: Date.now(), data });
+try {
+localStorage.setItem(BANK_CACHE_PREFIX + mod, payload);
+} catch (e) {
+try {
+const entries = [];
+for (let i = 0; i < localStorage.length; i++) {
+const k = localStorage.key(i);
+if (k && k.startsWith(BANK_CACHE_PREFIX) && k !== BANK_CACHE_PREFIX + mod) {
+let ts = 0; try { ts = JSON.parse(localStorage.getItem(k) || "{}").ts || 0; } catch (_) {}
+entries.push({ k, ts });
+}
+}
+entries.sort((a, b) => a.ts - b.ts);
+for (let j = 0; j < Math.min(3, entries.length); j++) localStorage.removeItem(entries[j].k);
+localStorage.setItem(BANK_CACHE_PREFIX + mod, payload);
+} catch (_) {}
+}
+}
+function clearAllCachedBanks() {
+try {
+const keys = [];
+for (let i = 0; i < localStorage.length; i++) {
+const k = localStorage.key(i);
+if (k && k.startsWith(BANK_CACHE_PREFIX)) keys.push(k);
+}
+keys.forEach(k => localStorage.removeItem(k));
+} catch (e) {}
+window.LOADED_FULL_MODULES = {};
+}
+function applyDynamicCatalog(modules) {
+if (!Array.isArray(modules) || !modules.length) return;
+window.DYNAMIC_CATALOG = modules;
+window.DYNAMIC_CATALOG_MAP = {};
+let cssRules = "";
+modules.forEach(m => {
+const k = m.module_key;
+if (!k) return;
+window.DYNAMIC_CATALOG_MAP[k] = m;
+if (!(k in authState.unlocks)) authState.unlocks[k] = false;
+if (!QUESTIONS_BY_SUBJECT[k]) QUESTIONS_BY_SUBJECT[k] = [];
+if (!state.shuffleOrders[k]) state.shuffleOrders[k] = [];
+if (!PREVIEW_SUBJECTS[k]) {
+PREVIEW_SUBJECTS[k] = (m.preview_payload && m.preview_payload.chapters) ? m.preview_payload : {
+shortName: m.module_short || k,
+title: m.course_title || m.module_label || k,
+subtitle: `${m.total_count || 0} 题 · 登录后核销 ${m.code_prefix}- 兑换码解锁完整题库`,
+printTitle: m.course_title || m.module_short || k,
+totalCount: m.total_count || 0,
+chapters: []
+};
+}
+if (!SUBJECTS[k]) SUBJECTS[k] = JSON.parse(JSON.stringify(PREVIEW_SUBJECTS[k]));
+if (m.theme_color) {
+if (typeof SUBJECT_THEME_COLORS !== "undefined") SUBJECT_THEME_COLORS[k] = m.theme_color;
+cssRules += `body[data-subject="${k}"]{--primary:${m.theme_color};--primary-hover:${m.theme_hover || m.theme_color};--primary-soft:${m.theme_soft || "#edf2fa"};}\n`;
+}
+});
+let stEl = document.getElementById("dynamicSubjectThemes");
+if (!stEl) { stEl = document.createElement("style"); stEl.id = "dynamicSubjectThemes"; document.head.appendChild(stEl); }
+stEl.textContent = cssRules;
+if (typeof applyDynamicCatalogToCourses === "function") applyDynamicCatalogToCourses(modules);
+if (typeof applyDynamicCatalogToHub === "function") applyDynamicCatalogToHub(modules);
+rebuildQuestionIndex();
+updateAuthUI();
+}
+async function loadDynamicCatalog() {
+try {
+const cached = localStorage.getItem(CATALOG_CACHE_KEY);
+if (cached) { const arr = JSON.parse(cached); if (Array.isArray(arr) && arr.length) applyDynamicCatalog(arr); }
+} catch (e) {}
+if (!isSupabaseConfigured()) return;
+try {
+const r = await rpcCall("api_get_catalog", {});
+if (r && r.ok && Array.isArray(r.modules) && r.modules.length) {
+try { localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(r.modules)); } catch (_) {}
+applyDynamicCatalog(r.modules);
+}
+} catch (e) {}
+}
+async function ensureModuleBankLoaded(mod) {
+if (!mod || !authState.token || !authState.unlocks || !authState.unlocks[mod]) return false;
+const expectedVer = Number((authState.bankVersions && authState.bankVersions[mod]) || ((window.DYNAMIC_CATALOG_MAP[mod] || {}).bank_version) || 0);
+if (window.LOADED_FULL_MODULES[mod] && (!expectedVer || window.LOADED_FULL_MODULES[mod] >= expectedVer)) return true;
+const cached = readCachedBank(mod, expectedVer);
+if (cached && cached.data) {
+SUBJECTS[mod] = cached.data;
+window.LOADED_FULL_MODULES[mod] = Number(cached.v || expectedVer || 1);
+rebuildQuestionIndex();
+if (mod === "history" && Object.keys(state.wrongSet).length === 0 && Object.keys(state.answers).length === 0) state.wrongSet = buildDefaultWrongSet();
+renderAll();
+return true;
+}
+if (pendingBankLoads[mod]) return pendingBankLoads[mod];
+pendingBankLoads[mod] = (async () => {
+setSyncBadge("syncing", "加载完整题库...");
+try {
+const res = await rpcCall("api_get_bank", { p_token: authState.token, p_device_id: getOrCreateDeviceId(), p_module: mod });
+if (res && res.ok && res.payload) {
+SUBJECTS[mod] = res.payload;
+const ver = Number(res.version || expectedVer || Date.now());
+window.LOADED_FULL_MODULES[mod] = ver;
+writeCachedBank(mod, ver, res.payload);
+rebuildQuestionIndex();
+if (mod === "history" && Object.keys(state.wrongSet).length === 0 && Object.keys(state.answers).length === 0) state.wrongSet = buildDefaultWrongSet();
+setSyncBadge("online", "云端已同步");
+renderAll();
+return true;
+}
+} catch (e) {}
+setSyncBadge("online", "云端已同步");
+return false;
+})().finally(() => { delete pendingBankLoads[mod]; });
+return pendingBankLoads[mod];
+}
+window.ensureModuleBankLoaded = ensureModuleBankLoaded;
+window.clearAllCachedBanks = clearAllCachedBanks;
 function getOrCreateDeviceId() {
 let id = "";
 try { id = localStorage.getItem(DEVICE_KEY) || ""; } catch (e) {}
@@ -230,23 +360,30 @@ updatedAt: state.updatedAt
 }));
 } catch (e) {}
 }
-function applyUnlocksAndBanks(unlocks, banksObj) {
-authState.unlocks = {
-history: Boolean(unlocks && unlocks.history),
-essay: Boolean(unlocks && unlocks.essay),
-econ: Boolean(unlocks && unlocks.econ),
-econ_exam: Boolean(unlocks && unlocks.econ_exam),
-daofa: Boolean(unlocks && unlocks.daofa),
-daofa_essay: Boolean(unlocks && unlocks.daofa_essay),
-xigai_essay: Boolean(unlocks && unlocks.xigai_essay),
-yuwen_essay: Boolean(unlocks && unlocks.yuwen_essay),
-python_essay: Boolean(unlocks && unlocks.python_essay)
-};
-["history", "essay", "econ", "econ_exam", "daofa", "daofa_essay", "xigai_essay", "yuwen_essay", "python_essay"].forEach(m => {
+function applyUnlocksAndBanks(unlocks, banksObj, bankVersions) {
+const keys = new Set(Object.keys(PREVIEW_SUBJECTS).concat(Object.keys(unlocks || {})).concat((window.DYNAMIC_CATALOG || []).map(x => x.module_key)));
+const nextUnlocks = {};
+keys.forEach(m => { nextUnlocks[m] = Boolean(unlocks && unlocks[m]); });
+authState.unlocks = nextUnlocks;
+if (bankVersions && typeof bankVersions === "object") authState.bankVersions = bankVersions;
+keys.forEach(m => {
+const expectedVer = Number((authState.bankVersions && authState.bankVersions[m]) || 0);
 if (authState.unlocks[m] && banksObj && banksObj[m]) {
 SUBJECTS[m] = banksObj[m];
-} else {
+window.LOADED_FULL_MODULES[m] = expectedVer || Date.now();
+writeCachedBank(m, window.LOADED_FULL_MODULES[m], banksObj[m]);
+} else if (authState.unlocks[m]) {
+const cached = readCachedBank(m, expectedVer);
+if (cached && cached.data) {
+SUBJECTS[m] = cached.data;
+window.LOADED_FULL_MODULES[m] = Number(cached.v || expectedVer || 1);
+} else if (PREVIEW_SUBJECTS[m]) {
 SUBJECTS[m] = JSON.parse(JSON.stringify(PREVIEW_SUBJECTS[m]));
+delete window.LOADED_FULL_MODULES[m];
+}
+} else {
+delete window.LOADED_FULL_MODULES[m];
+if (PREVIEW_SUBJECTS[m]) SUBJECTS[m] = JSON.parse(JSON.stringify(PREVIEW_SUBJECTS[m]));
 }
 });
 rebuildQuestionIndex();
@@ -299,7 +436,8 @@ xigai_essay: { name: "大二习概核心重点思维导图（6 大必背专题 +
 yuwen_essay: { name: "大学语文复习提纲思维导图（24 项核心考点 + 重点字词精解）", prefix: "YW-" },
 python_essay: { name: "Python 基础（人文类）全 11 章思维导图（21 道核心考点 + 代码模板）", prefix: "PY-" }
 };
-const info = names[state.subject] || names.history;
+const dynM = (window.DYNAMIC_CATALOG_MAP || {})[state.subject];
+const info = names[state.subject] || (dynM ? { name: `${dynM.module_short}（${dynM.total_count || 0} 题）`, prefix: `${dynM.code_prefix}-` } : names.history);
 document.getElementById("paywallTitle").textContent = `🎁 当前为【${info.name}】免费试刷预览`;
 document.getElementById("paywallDesc").textContent = `登录账号并输入 ${info.prefix} 开头的一次性兑换码，即可永久解锁本模块完整题库与双设备云端同步。`;
 }
@@ -312,6 +450,13 @@ loggedView.style.display = isLogged ? "block" : "none";
 if (isLogged) {
 document.getElementById("lblLoggedUser").textContent = authState.username;
 document.getElementById("lblDeviceCount").textContent = `${authState.deviceCount || authState.devices.length || 1}/2`;
+const authGrid = document.getElementById("authUnlockGrid");
+if (authGrid && window.DYNAMIC_CATALOG && window.DYNAMIC_CATALOG.length) {
+authGrid.innerHTML = window.DYNAMIC_CATALOG.map(m => {
+const ok = Boolean(authState.unlocks && authState.unlocks[m.module_key]);
+return `<div class="unlock-chip ${ok ? "unlocked" : ""}">${escapeHtml(m.module_label || m.module_short)}<br/><span>${ok ? "✅ 已解锁" : "🔒 未解锁"}</span></div>`;
+}).join("");
+} else {
 const mapChip = [
 ["chipHistory", "chipHistorySt", uH],
 ["chipEssay", "chipEssaySt", uE],
@@ -329,6 +474,7 @@ const st = document.getElementById(sid);
 if (el) el.classList.toggle("unlocked", ok);
 if (st) st.textContent = ok ? "✅ 已解锁" : "🔒 未解锁";
 });
+}
 const hintBox = document.getElementById("buyHintBox");
 if (hintBox) hintBox.textContent = (window.APP_CONFIG && window.APP_CONFIG.BUY_HINT) || "";
 const devBox = document.getElementById("deviceListBox");
@@ -360,8 +506,9 @@ await bootstrapCloudSession();
 }
 }
 async function bootstrapCloudSession() {
+await loadDynamicCatalog();
 if (!authState.token) {
-applyUnlocksAndBanks({ history: false, essay: false, econ: false }, {});
+applyUnlocksAndBanks({}, {}, {});
 setSyncBadge("", "试刷模式");
 return;
 }
@@ -373,16 +520,16 @@ authState.token = "";
 authState.username = "";
 authState.devices = [];
 saveAuthLocal();
-applyUnlocksAndBanks({ history: false, essay: false, econ: false }, {});
+applyUnlocksAndBanks({}, {}, {});
 setSyncBadge("", "登录已失效");
 return;
 }
 authState.username = me.user.username;
 authState.devices = me.user.devices || [];
 authState.deviceCount = me.user.device_count || authState.devices.length;
-const bankRes = await rpcCall("api_get_unlocked_banks", { p_token: authState.token, p_device_id: devId });
-if (bankRes.ok) {
-applyUnlocksAndBanks(bankRes.unlocks, bankRes.banks);
+applyUnlocksAndBanks(me.user.unlocks || {}, {}, me.user.bank_versions || {});
+if (!document.body.classList.contains("view-home") && authState.unlocks[state.subject]) {
+await ensureModuleBankLoaded(state.subject);
 }
 await pullRemoteState(true);
 }

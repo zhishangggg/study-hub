@@ -359,7 +359,8 @@ authState.token = "";
 authState.username = "";
 authState.devices = [];
 saveAuthLocal();
-applyUnlocksAndBanks({ history: false, essay: false, econ: false, econ_exam: false, daofa: false, daofa_essay: false, xigai_essay: false, yuwen_essay: false, python_essay: false }, {});
+if (typeof clearAllCachedBanks === "function") clearAllCachedBanks();
+applyUnlocksAndBanks({}, {}, {});
 setSyncBadge("", "试刷模式");
 updateAuthUI();
 });
@@ -397,7 +398,7 @@ yuwen_essay: "📖 大学语文复习导图（24考点）",
 python_essay: "🐍 Python基础导图（21考点）"
 };
 const modsArr = Array.isArray(r.unlocked_modules) && r.unlocked_modules.length ? r.unlocked_modules : [r.unlocked_module];
-const modLabel = modsArr.map(m => MOD_NAMES[m] || m).join(" + ");
+const modLabel = modsArr.map(m => MOD_NAMES[m] || ((window.DYNAMIC_CATALOG_MAP || {})[m] || {}).module_label || m).join(" + ");
 msg.textContent = `🎉 核销成功！已永久解锁【${modLabel}】，该兑换码已自动失效。`;
 msg.className = "form-msg ok";
 document.getElementById("inpRedeemCode").value = "";
@@ -405,6 +406,7 @@ state.subject = r.unlocked_module;
 state.scope = "all";
 savePrefs();
 await bootstrapCloudSession();
+if (typeof ensureModuleBankLoaded === "function") await ensureModuleBankLoaded(r.unlocked_module);
 if (document.body.classList.contains("view-home")) enterPractice(r.unlocked_module, "all");
 });
 if (/MicroMessenger|QQ\//i.test(navigator.userAgent || "")) {
@@ -480,6 +482,7 @@ document.body.classList.remove("view-home");
 if (homeEl) homeEl.classList.remove("stage-leave");
 savePrefs();
 renderAll();
+if (typeof ensureModuleBankLoaded === "function") ensureModuleBankLoaded(state.subject);
 syncHeaderHeight();
 updateThemeColor();
 window.scrollTo({ top: 0, behavior: "instant" });

@@ -142,7 +142,7 @@
 </button>
 <span class="wrong-summary-pill" id="wrongTotalSummary">全站共 0 题待复习</span>
 </div>
-<div class="wrong-filters" role="tablist" aria-label="错题模块筛选">
+<div class="wrong-filters" id="wrongFiltersBar" role="tablist" aria-label="错题模块筛选">
 <button class="wrong-flt-btn active" type="button" data-wrong-flt="all">全部模块</button>
 <button class="wrong-flt-btn" type="button" data-wrong-flt="history_group">近现代史</button>
 <button class="wrong-flt-btn" type="button" data-wrong-flt="econ_group">微观经济</button>
@@ -200,11 +200,19 @@
 </div>
 </div>
 <div class="mine-card">
-<h3 class="mine-sec-title"><span>📦 全站九模块解锁状态</span><span style="font-size:12px;font-weight:500;color:#64748b;">点击任意模块直接进入</span></h3>
+<h3 class="mine-sec-title"><span>📦 全站模块解锁状态</span><span style="font-size:12px;font-weight:500;color:#64748b;">点击任意模块直接进入</span></h3>
 <div class="mine-unlock-grid" id="mineUnlockGrid"></div>
 </div>
 <div class="mine-card" id="mineFeedbackCard">
-<h3 class="mine-sec-title"><span>💡 提建议 / 申请加新科目</span><span style="font-size:12px;font-weight:500;color:#64748b;">直接发给作者查看</span></h3>
+<h3 class="mine-sec-title"><span>💡 提建议 / 申请加新科目</span><span id="fbUserTag" style="font-size:12px;font-weight:600;color:#64748b;">仅限登录用户</span></h3>
+<div id="mineFbGuestGate" style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;padding:16px;text-align:center;">
+<div style="font-size:13.5px;color:#475569;margin-bottom:10px;line-height:1.6;">🔒 为防止恶意刷屏，<strong>请先登录账号</strong>后再申请加新科目或提交问题与建议。</div>
+<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+<button class="btn btn-primary" id="btnFbLogin" type="button" style="padding:8px 18px;font-weight:700;">立即登录</button>
+<button class="btn" id="btnFbReg" type="button" style="padding:8px 16px;font-weight:700;">3秒注册</button>
+</div>
+</div>
+<div id="mineFbFormWrap" style="display:none;">
 <div class="mine-fb-cats" role="tablist" aria-label="反馈类型">
 <button class="fb-cat-btn active" type="button" data-fb-cat="subject">📚 申请加新科目</button>
 <button class="fb-cat-btn" type="button" data-fb-cat="bug">🐛 反馈题目 / Bug</button>
@@ -224,6 +232,7 @@
 <button class="btn btn-primary" id="btnSubmitFeedback" type="button" style="padding:9px 18px;font-weight:700;flex-shrink:0;">📨 提交反馈</button>
 </div>
 <div class="form-msg" id="fbFormMsg"></div>
+</div>
 </div>
 <div class="mine-card mine-donate-bar">
 <div>
@@ -402,8 +411,8 @@
 </div>
 <button class="btn btn-danger" id="btnLogout" type="button">退出登录</button>
 </div>
-<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px;">九模块独立解锁状态</div>
-<div class="unlock-grid">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px;">模块独立解锁状态</div>
+<div class="unlock-grid" id="authUnlockGrid">
 <div class="unlock-chip" id="chipHistory">📚 近代史单选<br/><span id="chipHistorySt">未解锁</span></div>
 <div class="unlock-chip" id="chipEssay">🧠 历史导图<br/><span id="chipEssaySt">未解锁</span></div>
 <div class="unlock-chip" id="chipEcon">📈 微观章节<br/><span id="chipEconSt">未解锁</span></div>
