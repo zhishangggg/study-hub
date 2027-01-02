@@ -191,11 +191,22 @@ document.getElementById("essayModeTabs").style.display = isEssay ? "flex" : "non
 document.getElementById("lblStat1").textContent = isEssay ? "已标记" : "已答";
 document.getElementById("lblStat2").textContent = isEssay ? "已背熟" : "答对";
 document.getElementById("lblStat3").textContent = isEssay ? "重点再背" : "答错";
-document.getElementById("sheetCardTitleText").textContent = isEssay ? "大题目录" : "答题卡";
+document.getElementById("sheetCardTitleText").textContent = isEssay ? "背诵目录" : "答题卡";
 document.getElementById("btnExpandSheet").textContent = isEssay ? "全屏目录" : "展开全卡";
-document.getElementById("btnEdgeSheet").textContent = isEssay ? "大题目录" : "答题卡";
+document.getElementById("btnEdgeSheet").textContent = isEssay ? "背诵目录" : "答题卡";
 const drawerSheetTab = document.querySelector('[data-drawer-tab="sheet"]');
-if (drawerSheetTab) drawerSheetTab.textContent = isEssay ? "大题目录" : "答题卡";
+if (drawerSheetTab) drawerSheetTab.textContent = isEssay ? "背诵目录" : "答题卡";
+const egCard = document.getElementById("examGuideCard");
+if (egCard) {
+const eg = subj && subj.examGuide;
+if (eg && Array.isArray(eg.items) && eg.items.length) {
+egCard.innerHTML = `<div class="exam-guide-head"><span class="exam-guide-title">${escapeHtml(eg.title || "📋 考试题型与分值分布")}</span></div><div class="exam-guide-pills">${eg.items.map(it => `<span class="exam-guide-pill">${escapeHtml(it)}</span>`).join("")}</div>`;
+egCard.style.display = "block";
+} else {
+egCard.style.display = "none";
+egCard.innerHTML = "";
+}
+}
 document.getElementById("lblUnanswered").textContent = isEssay ? "仅看未背熟" : "仅看未答题目";
 document.getElementById("btnResetScope").textContent = isEssay ? "重置本范围标记" : "重做当前范围";
 document.querySelectorAll(".subject-tab[data-course]").forEach(btn => {
@@ -405,7 +416,7 @@ sheetGrid.innerHTML = sheetHtml;
 if (modalGrid) modalGrid.innerHTML = sheetHtml;
 if (modalTitle) {
 modalTitle.textContent = isEssaySubj
-? `${SUBJECTS[state.subject].shortName} · ${getScopeName()} 目录（共 ${qs.length} 题）`
+? `${SUBJECTS[state.subject].shortName} · ${getScopeName()} 背诵目录（共 ${qs.length} 题）`
 : `${SUBJECTS[state.subject].shortName} · ${getScopeName()} 答题卡（共 ${qs.length} 题）`;
 }
 sheetGrid.querySelectorAll("[data-jump]").forEach(btn => {

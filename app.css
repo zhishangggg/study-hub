@@ -133,6 +133,11 @@ body{margin:0;min-height:100vh;min-height:100lvh;max-width:100%;overflow-x:clip;
 .toolbar{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;}
 .toolbar-left{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px;}
 .toolbar-left label{display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:var(--muted);user-select:none;}
+.exam-guide-card{background:linear-gradient(135deg,var(--primary-soft) 0%,#ffffff 100%);border:1px solid var(--border);border-left:3.5px solid var(--primary);border-radius:var(--radius);padding:12px 15px;box-shadow:var(--shadow);}
+.exam-guide-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;}
+.exam-guide-title{font-size:13.5px;font-weight:800;color:var(--primary);}
+.exam-guide-pills{display:flex;flex-wrap:wrap;gap:6px;}
+.exam-guide-pill{font-size:12px;font-weight:600;color:var(--ink);background:#ffffff;border:1px solid var(--border);border-radius:8px;padding:4px 9px;line-height:1.4;}
 .exam-banner{background:#fff9eb;border:1px solid #f0d89d;color:#7c5808;border-radius:var(--radius);padding:12px 16px;font-size:13px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;}
 .result-banner{background:var(--primary-soft);border:1px solid #bfd2ec;border-radius:var(--radius);padding:16px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
 .result-score{font-size:26px;font-weight:800;color:var(--primary);}
