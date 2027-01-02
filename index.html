@@ -7,11 +7,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>期末速成 · Study Hub — 高校期末刷题与思维导图平台</title>
-<script src="./config.js?v=20270103v3"></script>
-<link rel="stylesheet" href="./app.css?v=20270103v3" />
-<link rel="stylesheet" href="./home.css?v=20270103v3" />
-<link rel="stylesheet" href="./hub.css?v=20270103v3" />
-<link rel="stylesheet" href="./shop.css?v=20270103v3" />
+<script src="./config.js?v=20270103v4"></script>
+<link rel="stylesheet" href="./app.css?v=20270103v4" />
+<link rel="stylesheet" href="./home.css?v=20270103v4" />
+<link rel="stylesheet" href="./hub.css?v=20270103v4" />
+<link rel="stylesheet" href="./shop.css?v=20270103v4" />
 </head>
 <body data-subject="history" data-view="home" class="view-home">
 <div class="wx-guard" id="wxGuard">⚠️ 检测到微信/QQ 内置浏览器：建议点右上角「在默认浏览器 / Safari 中打开」后再登录，避免浪费 1 个设备绑定名额。</div>
@@ -153,8 +153,7 @@
 </div>
 </div>
 </div>
-<div id="mineLoggedBox" style="display:none;">
-<div class="mine-card" style="margin-bottom:16px;">
+<div class="mine-card" id="mineLoggedProfile" style="display:none;">
 <div class="mine-profile">
 <div class="mine-user-left">
 <div class="mine-avatar" id="mineAvatar">U</div>
@@ -166,6 +165,19 @@
 <button class="btn btn-danger" id="btnMineLogout" type="button">退出登录</button>
 </div>
 </div>
+<div class="mine-card mine-shop-hero">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+<div>
+<div style="font-weight:900;font-size:15.5px;color:#0f5c52;">🛒 直接选购解锁课程模块</div>
+<div style="font-size:12.5px;color:#334155;margin-top:3px;">任意 1 模块 <strong>¥6.9</strong> · 任意 2 模块 <strong>¥11.9</strong> · 扫码自动弹精准金额，最多单次购 2 个</div>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;">
+<button type="button" class="btn btn-primary" data-open-shop="" style="background:#0f5c52;border-color:#0f5c52;padding:9px 18px;font-weight:800;">🛒 立即选购解锁</button>
+<button type="button" class="btn" data-open-contact="1" style="padding:9px 14px;font-weight:700;">💬 联系管理员</button>
+</div>
+</div>
+</div>
+<div id="mineLoggedBox" style="display:none;">
 <div class="mine-card" style="margin-bottom:16px;">
 <h3 class="mine-sec-title"><span>📋 我的直购订单</span><button type="button" class="mini-btn" id="btnRefreshMyOrders">🔄 刷新状态</button></h3>
 <div id="mineOrdersList"></div>
@@ -182,18 +194,6 @@
 <div class="mine-card">
 <h3 class="mine-sec-title"><span>📱 已绑定设备管理</span><span style="font-size:12px;font-weight:500;color:#64748b;">最多 2 台 · 7天限自助解绑1次</span></h3>
 <div class="device-list" id="mineDeviceList"></div>
-</div>
-</div>
-<div class="mine-card mine-shop-hero" style="margin-bottom:16px;">
-<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-<div>
-<div style="font-weight:900;font-size:15.5px;color:#0f5c52;">🛒 直接选购解锁课程模块</div>
-<div style="font-size:12.5px;color:#334155;margin-top:3px;">任意 1 模块 <strong>¥6.9</strong> · 任意 2 模块 <strong>¥11.9</strong> · 扫码自动弹精准金额，最多单次购 2 个</div>
-</div>
-<div style="display:flex;gap:8px;flex-wrap:wrap;">
-<button type="button" class="btn btn-primary" data-open-shop="" style="background:#0f5c52;border-color:#0f5c52;padding:9px 18px;font-weight:800;">🛒 立即选购解锁</button>
-<button type="button" class="btn" data-open-contact="1" style="padding:9px 14px;font-weight:700;">💬 联系管理员</button>
-</div>
 </div>
 </div>
 <div class="mine-card">
@@ -509,10 +509,10 @@
 </div>
 </div>
 </div>
-<script src="./app_1.js?v=20270103v3"></script>
-<script src="./app_2.js?v=20270103v3"></script>
-<script src="./app_3.js?v=20270103v3"></script>
-<script src="./hub.js?v=20270103v3"></script>
-<script src="./shop.js?v=20270103v3"></script>
+<script src="./app_1.js?v=20270103v4"></script>
+<script src="./app_2.js?v=20270103v4"></script>
+<script src="./app_3.js?v=20270103v4"></script>
+<script src="./hub.js?v=20270103v4"></script>
+<script src="./shop.js?v=20270103v4"></script>
 </body>
 </html>

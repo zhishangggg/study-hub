@@ -359,8 +359,10 @@ enterPractice(btn.dataset.openWrongMod, "wrong");
 function renderMineView() {
 const isLogged = Boolean(authState && authState.token);
 const guestBox = document.getElementById("mineGuestBox");
+const loggedProf = document.getElementById("mineLoggedProfile");
 const loggedBox = document.getElementById("mineLoggedBox");
 if (guestBox) guestBox.style.display = isLogged ? "none" : "block";
+if (loggedProf) loggedProf.style.display = isLogged ? "block" : "none";
 if (loggedBox) loggedBox.style.display = isLogged ? "block" : "none";
 const fbGate = document.getElementById("mineFbGuestGate");
 const fbWrap = document.getElementById("mineFbFormWrap");
