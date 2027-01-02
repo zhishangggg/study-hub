@@ -5,7 +5,10 @@ Global 4-Tab Router + Subjects (大一/大二/大三) + Wrong-Book Hub + Mine Vi
 const COURSE_LABELS = {
 history_group: "📚 近现代史",
 econ_group: "📈 微观经济",
-daofa_group: "⚖️ 道德与法治"
+daofa_group: "⚖️ 道德与法治",
+yuwen_group: "📖 大学语文",
+python_group: "🐍 Python 基础",
+xigai_group: "🏛️ 习概（大二）"
 };
 const GRADE_CATALOG = {
 freshman: [
@@ -38,13 +41,43 @@ ribbon: "全新上线",
 ribbonCls: "new",
 modules: ["daofa", "daofa_essay"],
 pills: ["209 道客观题", "71 道大题导图"]
+},
+{
+courseId: "yuwen_group",
+subject: "yuwen_essay",
+title: "📖 大学语文",
+desc: "去年期末复习提纲全 24 项核心考点、文学常识、名句默写与字词精解导图",
+ribbon: "新增导图",
+ribbonCls: "new",
+modules: ["yuwen_essay"],
+pills: ["5 大章节", "24 道考点导图"]
+},
+{
+courseId: "python_group",
+subject: "python_essay",
+title: "🐍 Python 基础（人文类）",
+desc: "全 11 章 PPT 纠错整理与代码模板补充：语法/组合类型/NumPy/Pandas/绘图/ML",
+ribbon: "人文专享",
+ribbonCls: "new",
+modules: ["python_essay"],
+pills: ["全 11 章", "21 道核心导图"]
 }
 ],
 sophomore: [
+{
+courseId: "xigai_group",
+subject: "xigai_essay",
+title: "🏛️ 习近平新时代中国特色社会主义思想概论",
+desc: "大二期末考试重中之重 6 大必背核心专题，支持导图精读、骨架背诵与挖空自测",
+ribbon: "重中之重",
+ribbonCls: "hot",
+modules: ["xigai_essay"],
+pills: ["3 大专题", "6 道必背重点"]
+},
 { dev: true, title: "📕 马克思主义基本原理", desc: "全章节客观题（单选/多选/判断）与核心大题导图筹备中", ribbon: "开发中" },
 { dev: true, title: "📊 宏观经济学", desc: "国民收入核算、IS-LM 模型、计算大题与真题整理中", ribbon: "开发中" },
 { dev: true, title: "🎲 概率论与数理统计", desc: "高频公式梳理、典型大题分步详解筹备中", ribbon: "开发中" },
-{ dev: true, title: "🏛️ 毛概 / 习概", desc: "期末高频选择题与主观题背诵导图整理中", ribbon: "开发中" }
+{ dev: true, title: "📜 毛泽东思想和中国特色社会主义理论体系概论", desc: "期末高频选择题与主观题背诵导图整理中", ribbon: "开发中" }
 ],
 junior: [
 { dev: true, title: "💼 经管 / 理工专业核心课", desc: "按期末高频需求持续整理收录中，欢迎反馈需要的课程", ribbon: "敬请期待" },
@@ -57,7 +90,10 @@ const WRONG_MODULES = [
 { key: "econ", course: "econ_group", name: "微观经济章节", icon: "📗", iconBg: "#e6f4f1", desc: "微观单选与计算大题错题汇总，攻克易错公式与推导", isEssay: false },
 { key: "econ_exam", course: "econ_group", name: "微观往年真题卷", icon: "📄", iconBg: "#e6f3f6", desc: "杭电 A 卷单选、判断、名解、计算与论述作图错题集", isEssay: false },
 { key: "daofa", course: "daofa_group", name: "道法客观题库", icon: "📙", iconBg: "#f1eefc", desc: "道法单选、多选与判断易错题汇总，查漏补缺", isEssay: false },
-{ key: "daofa_essay", course: "daofa_group", name: "道法大题导图", icon: "🗺️", iconBg: "#fef3ec", desc: "标记为「重点再背」的道法大题考点，快速复盘背诵", isEssay: true }
+{ key: "daofa_essay", course: "daofa_group", name: "道法大题导图", icon: "🗺️", iconBg: "#fef3ec", desc: "标记为「重点再背」的道法大题考点，快速复盘背诵", isEssay: true },
+{ key: "yuwen_essay", course: "yuwen_group", name: "大学语文导图", icon: "📖", iconBg: "#f8f2ec", desc: "标记为「重点再背」的语文文学常识、论述题与重点字词", isEssay: true },
+{ key: "python_essay", course: "python_group", name: "Python基础导图", icon: "🐍", iconBg: "#edf3fb", desc: "标记为「重点再背」的 Python 语法、NumPy/Pandas 与代码模板", isEssay: true },
+{ key: "xigai_essay", course: "xigai_group", name: "大二习概重点", icon: "🏛️", iconBg: "#fdf0f1", desc: "标记为「重点再背」的大二习概重中之重必背专题", isEssay: true }
 ];
 const UNLOCK_MODULES = [
 { key: "history", label: "📚 近代史单选", prefix: "HS-" },
@@ -65,7 +101,10 @@ const UNLOCK_MODULES = [
 { key: "econ", label: "📈 微观经济章节", prefix: "EC-" },
 { key: "econ_exam", label: "📄 微观往年真题", prefix: "EE-" },
 { key: "daofa", label: "⚖️ 道法客观题", prefix: "DF-" },
-{ key: "daofa_essay", label: "🗺️ 道法大题导图", prefix: "DM-" }
+{ key: "daofa_essay", label: "🗺️ 道法大题导图", prefix: "DM-" },
+{ key: "yuwen_essay", label: "📖 大学语文导图", prefix: "YW-" },
+{ key: "python_essay", label: "🐍 Python基础导图", prefix: "PY-" },
+{ key: "xigai_essay", label: "🏛️ 大二习概重点", prefix: "XG-" }
 ];
 let activeGrade = "freshman";
 let wrongFilter = "all";
@@ -445,7 +484,9 @@ if (!r.ok) { msg.textContent = r.error || "兑换失败"; msg.className = "form-
 const MOD_NAMES = {
 history: "📚 近代史单选（431题）", essay: "🧠 历史大题导图（28题）",
 econ: "📈 微观经济章节题（104题）", econ_exam: "📄 微观经济往年真题卷（34题）",
-daofa: "⚖️ 道法客观题（209题）", daofa_essay: "🗺️ 道法大题导图（71题）"
+daofa: "⚖️ 道法客观题（209题）", daofa_essay: "🗺️ 道法大题导图（71题）",
+yuwen_essay: "📖 大学语文导图（24考点）", python_essay: "🐍 Python基础导图（21考点）",
+xigai_essay: "🏛️ 大二习概重点（6专题）"
 };
 const modsArr = Array.isArray(r.unlocked_modules) && r.unlocked_modules.length ? r.unlocked_modules : [r.unlocked_module];
 msg.textContent = `🎉 核销成功！已永久解锁【${modsArr.map(m => MOD_NAMES[m] || m).join(" + ")}】`;

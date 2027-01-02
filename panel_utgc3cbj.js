@@ -13,6 +13,9 @@ econ: "📈 微观章节",
 econ_exam: "📄 微观真题",
 daofa: "⚖️ 道法客观",
 daofa_essay: "🗺️ 道法导图",
+yuwen_essay: "📖 大学语文",
+python_essay: "🐍 Python基础",
+xigai_essay: "🏛️ 大二习概",
 bundle: "🎁 多科组合"
 };
 const MOD_SHORT = {
@@ -21,9 +24,12 @@ essay: "历史导图",
 econ: "微观章节",
 econ_exam: "微观真题",
 daofa: "道法客观",
-daofa_essay: "道法导图"
+daofa_essay: "道法导图",
+yuwen_essay: "大学语文",
+python_essay: "Python基础",
+xigai_essay: "大二习概"
 };
-const PREFIX_MAP = { history: "HS", essay: "HM", econ: "EC", econ_exam: "EE", daofa: "DF", daofa_essay: "DM" };
+const PREFIX_MAP = { history: "HS", essay: "HM", econ: "EC", econ_exam: "EE", daofa: "DF", daofa_essay: "DM", yuwen_essay: "YW", python_essay: "PY", xigai_essay: "XG" };
 function esc(s) {
 return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 }
@@ -118,7 +124,8 @@ document.querySelectorAll('#modPicker input[type="checkbox"]').forEach(cb => cb.
 document.querySelectorAll("[data-preset]").forEach(btn => {
 btn.addEventListener("click", () => {
 const p = btn.dataset.preset;
-const set = p === "all" ? ["history","essay","econ","econ_exam","daofa","daofa_essay"]
+const set = p === "all" ? ["history","essay","econ","econ_exam","daofa","daofa_essay","yuwen_essay","python_essay","xigai_essay"]
+: p === "freshman_all" ? ["history","essay","econ","econ_exam","daofa","daofa_essay","yuwen_essay","python_essay"]
 : p === "his_pack" ? ["history","essay"]
 : p === "econ_pack" ? ["econ","econ_exam"]
 : p === "df_pack" ? ["daofa","daofa_essay"] : [];
@@ -206,8 +213,8 @@ const st = document.getElementById("fltUserStatus").value;
 const mod = document.getElementById("fltUserModule").value;
 const q = document.getElementById("inpUserSearch").value.trim().toLowerCase();
 return allUsersCache.filter(u => {
-const isPaid = !!(u.unlock_history || u.unlock_essay || u.unlock_econ || u.unlock_econ_exam || u.unlock_daofa || u.unlock_daofa_essay);
-const isAll6 = !!(u.unlock_history && u.unlock_essay && u.unlock_econ && u.unlock_econ_exam && u.unlock_daofa && u.unlock_daofa_essay);
+const isPaid = !!(u.unlock_history || u.unlock_essay || u.unlock_econ || u.unlock_econ_exam || u.unlock_daofa || u.unlock_daofa_essay || u.unlock_yuwen_essay || u.unlock_python_essay || u.unlock_xigai_essay);
+const isAll9 = !!(u.unlock_history && u.unlock_essay && u.unlock_econ && u.unlock_econ_exam && u.unlock_daofa && u.unlock_daofa_essay && u.unlock_yuwen_essay && u.unlock_python_essay && u.unlock_xigai_essay);
 if (st === "paid" && (u.banned || !isPaid)) return false;
 if (st === "trial" && (u.banned || isPaid)) return false;
 if (st === "normal" && u.banned) return false;
@@ -219,7 +226,10 @@ if (mod === "econ" && !u.unlock_econ) return false;
 if (mod === "econ_exam" && !u.unlock_econ_exam) return false;
 if (mod === "daofa" && !u.unlock_daofa) return false;
 if (mod === "daofa_essay" && !u.unlock_daofa_essay) return false;
-if (mod === "all6" && !isAll6) return false;
+if (mod === "yuwen_essay" && !u.unlock_yuwen_essay) return false;
+if (mod === "python_essay" && !u.unlock_python_essay) return false;
+if (mod === "xigai_essay" && !u.unlock_xigai_essay) return false;
+if (mod === "all9" && !isAll9) return false;
 if (q && !String(u.username || "").toLowerCase().includes(q)) return false;
 return true;
 });
@@ -236,6 +246,9 @@ if (u.unlock_econ) t.push(`<span class="pill ok">微观章节</span>`);
 if (u.unlock_econ_exam) t.push(`<span class="pill ok">微观真题</span>`);
 if (u.unlock_daofa) t.push(`<span class="pill ok">道法客观</span>`);
 if (u.unlock_daofa_essay) t.push(`<span class="pill ok">道法导图</span>`);
+if (u.unlock_yuwen_essay) t.push(`<span class="pill ok">大学语文</span>`);
+if (u.unlock_python_essay) t.push(`<span class="pill ok">Python基础</span>`);
+if (u.unlock_xigai_essay) t.push(`<span class="pill ok">大二习概</span>`);
 return t.length ? `<div class="tags">${t.join("")}</div>` : `<span class="pill muted">试刷用户</span>`;
 };
 document.getElementById("usersTbody").innerHTML = slice.length ? slice.map(u => `<tr>
@@ -334,6 +347,9 @@ document.getElementById("codeStatsGrid").innerHTML = [
 { k: "econ_exam", cls: "", u: st.ee_used || 0, un: st.ee_unused || 0, lbl: "微观真题 (EE)" },
 { k: "daofa", cls: "", u: st.df_used || 0, un: st.df_unused || 0, lbl: "道法客观 (DF)" },
 { k: "daofa_essay", cls: "", u: st.dm_used || 0, un: st.dm_unused || 0, lbl: "道法导图 (DM)" },
+      { k: "yuwen_essay", cls: "", u: st.yw_used || 0, un: st.yw_unused || 0, lbl: "大学语文 (YW)" },
+      { k: "python_essay", cls: "", u: st.py_used || 0, un: st.py_unused || 0, lbl: "Python基础 (PY)" },
+      { k: "xigai_essay", cls: "", u: st.xg_used || 0, un: st.xg_unused || 0, lbl: "大二习概 (XG)" },
 { k: "bundle", cls: "st-mx", u: st.mx_used || 0, un: st.mx_unused || 0, lbl: "多科组合卡 (MX)" }
 ].map(x => `<button type="button" class="stat ${x.cls}" data-jump-code="${x.k}" data-lbl="${x.lbl}">
 <span class="arrow">↗</span><div class="num">${x.u} / ${x.u + x.un}</div><div class="lbl">${x.lbl}</div>

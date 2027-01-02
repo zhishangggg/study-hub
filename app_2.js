@@ -54,6 +54,7 @@ const cid = parseInt(state.scope.slice(2), 10);
 const ch = subj.chapters.find(c => c.id === cid);
 if (!ch) return "全部";
 if (state.subject === "econ_exam") return `第 ${cid} 部分`;
+if (state.subject === "xigai_essay") return `第 ${cid} 专题`;
 return cid === 0 ? "绪论" : `第 ${cid} 章`;
 }
 const COURSES = {
@@ -79,16 +80,40 @@ branches: [
 { id: "daofa", subject: "daofa", scope: "all", label: "📝 客观题库", count: 209 },
 { id: "daofa_essay", subject: "daofa_essay", scope: "all", label: "🗺️ 大题思维导图", count: 71 }
 ]
+},
+yuwen_group: {
+label: "大学语文",
+branches: [
+{ id: "yuwen_essay", subject: "yuwen_essay", scope: "all", label: "📖 复习提纲导图", count: 24 }
+]
+},
+python_group: {
+label: "Python 基础",
+branches: [
+{ id: "python_essay", subject: "python_essay", scope: "all", label: "🐍 全 11 章思维导图", count: 21 }
+]
+},
+xigai_group: {
+label: "习概（大二）",
+branches: [
+{ id: "xigai_essay", subject: "xigai_essay", scope: "all", label: "🏛️ 重中之重导图", count: 6 }
+]
 }
 };
 const lastSubByCourse = {
 history_group: { subject: "history", scope: "all" },
 econ_group: { subject: "econ", scope: "all" },
-daofa_group: { subject: "daofa", scope: "all" }
+daofa_group: { subject: "daofa", scope: "all" },
+yuwen_group: { subject: "yuwen_essay", scope: "all" },
+python_group: { subject: "python_essay", scope: "all" },
+xigai_group: { subject: "xigai_essay", scope: "all" }
 };
 function getCourseIdForSubject(subj) {
 if (subj === "history" || subj === "essay") return "history_group";
 if (subj === "econ" || subj === "econ_exam") return "econ_group";
+if (subj === "yuwen_essay") return "yuwen_group";
+if (subj === "python_essay") return "python_group";
+if (subj === "xigai_essay") return "xigai_group";
 return "daofa_group";
 }
 function renderSubnav() {
@@ -208,10 +233,13 @@ items = [
 ];
 }
 subj.chapters.forEach(ch => {
+const cn = CN_NUMS[ch.id - 1] || String(ch.id);
 const chLabel = state.subject === "econ_exam"
-? `第${CN_NUMS[ch.id - 1]}部分`
-: (ch.id === 0 ? "绪论" : `第${CN_NUMS[ch.id - 1]}章`);
-const sub = ch.title.replace(/^(绪论|第[一二三四五六七八九十][章部分])\s*/, "").replace(/（.*）/, "");
+? `第${cn}部分`
+: state.subject === "xigai_essay"
+? `第${cn}专题`
+: (ch.id === 0 ? "绪论" : `第${cn}章`);
+const sub = ch.title.replace(/^(绪论|第[一二三四五六七八九十]+(章|部分|专题))\s*/, "").replace(/（.*）/, "");
 items.push({
 key: `ch${ch.id}`,
 label: chLabel,
@@ -619,9 +647,12 @@ essay: "28 道全七章大题思维导图与挖空背诵",
 econ: "94 道单选 + 10 道计算题与详细步骤",
 econ_exam: "34 道往年真题（15 单选 + 10 判断 + 5 名解 + 3 计算 + 1 论述作图）",
 daofa: "209 道全七章客观题（单选+多选+判断）与逐题解析",
-daofa_essay: "71 道全七章道法大题思维导图与挖空背诵"
+daofa_essay: "71 道全七章道法大题思维导图与挖空背诵",
+xigai_essay: "6 大必背专题大二习概核心重点思维导图与挖空背诵",
+yuwen_essay: "24 项大一《大学语文》复习提纲思维导图、必背名句与重点字词精解",
+python_essay: "全 11 章 21 道大一《Python 基础（人文类）》思维导图、纠错详解与代码模板"
 };
-const prefixes = { history: "HS-", essay: "HM-", econ: "EC-", econ_exam: "EE-", daofa: "DF-", daofa_essay: "DM-" };
+const prefixes = { history: "HS-", essay: "HM-", econ: "EC-", econ_exam: "EE-", daofa: "DF-", daofa_essay: "DM-", xigai_essay: "XG-", yuwen_essay: "YW-", python_essay: "PY-" };
 container.insertAdjacentHTML("beforeend", `
 <div class="paywall-end-card">
 <h3>🔒 以上为免费试刷内容</h3>

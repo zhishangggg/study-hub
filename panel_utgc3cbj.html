@@ -139,7 +139,8 @@ th{background:#f7f9fd;color:var(--muted);font-weight:700;white-space:nowrap}
         <span class="mode-preview" id="genModePreview">单科卡密 · 前缀 HS-</span>
       </div>
       <div class="preset-bar">
-        <button type="button" class="btn btn-sm" data-preset="all">全选 6 科</button>
+        <button type="button" class="btn btn-sm" data-preset="all">全选 9 模块</button>
+        <button type="button" class="btn btn-sm" data-preset="freshman_all">大一全套 (8)</button>
         <button type="button" class="btn btn-sm" data-preset="his_pack">近现代史全套</button>
         <button type="button" class="btn btn-sm" data-preset="econ_pack">微观经济全套</button>
         <button type="button" class="btn btn-sm" data-preset="df_pack">道法全套</button>
@@ -152,6 +153,9 @@ th{background:#f7f9fd;color:var(--muted);font-weight:700;white-space:nowrap}
         <label class="mod-chip"><input type="checkbox" value="econ_exam" /><span class="ck">✓</span>📄 微观真题</label>
         <label class="mod-chip"><input type="checkbox" value="daofa" /><span class="ck">✓</span>⚖️ 道法客观</label>
         <label class="mod-chip"><input type="checkbox" value="daofa_essay" /><span class="ck">✓</span>🗺️ 道法导图</label>
+        <label class="mod-chip"><input type="checkbox" value="yuwen_essay" /><span class="ck">✓</span>📖 大学语文</label>
+        <label class="mod-chip"><input type="checkbox" value="python_essay" /><span class="ck">✓</span>🐍 Python基础</label>
+        <label class="mod-chip"><input type="checkbox" value="xigai_essay" /><span class="ck">✓</span>🏛️ 大二习概</label>
       </div>
       <div class="row gen-row">
         <input class="inp" id="inpCount" type="number" min="1" max="200" value="10" style="width:86px;" title="生成数量" />
@@ -182,6 +186,9 @@ th{background:#f7f9fd;color:var(--muted);font-weight:700;white-space:nowrap}
           <option value="econ_exam">📄 微观真题 (EE)</option>
           <option value="daofa">⚖️ 道法客观 (DF)</option>
           <option value="daofa_essay">🗺️ 道法导图 (DM)</option>
+          <option value="yuwen_essay">📖 大学语文 (YW)</option>
+          <option value="python_essay">🐍 Python基础 (PY)</option>
+          <option value="xigai_essay">🏛️ 大二习概 (XG)</option>
         </select>
         <select class="sel" id="fltStatus">
           <option value="all">全部状态</option>
@@ -222,7 +229,10 @@ th{background:#f7f9fd;color:var(--muted);font-weight:700;white-space:nowrap}
           <option value="econ_exam">已解锁 · 微观真题</option>
           <option value="daofa">已解锁 · 道法客观</option>
           <option value="daofa_essay">已解锁 · 道法导图</option>
-          <option value="all6">🌟 六科全解锁</option>
+          <option value="yuwen_essay">已解锁 · 大学语文</option>
+          <option value="python_essay">已解锁 · Python基础</option>
+          <option value="xigai_essay">已解锁 · 大二习概</option>
+          <option value="all9">🌟 九模块全解锁</option>
         </select>
         <input class="inp search-col" id="inpUserSearch" type="text" placeholder="搜索用户名（实时筛选）" />
       </div>

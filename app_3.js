@@ -359,7 +359,7 @@ authState.token = "";
 authState.username = "";
 authState.devices = [];
 saveAuthLocal();
-applyUnlocksAndBanks({ history: false, essay: false, econ: false, econ_exam: false, daofa: false, daofa_essay: false }, {});
+applyUnlocksAndBanks({ history: false, essay: false, econ: false, econ_exam: false, daofa: false, daofa_essay: false, xigai_essay: false, yuwen_essay: false, python_essay: false }, {});
 setSyncBadge("", "试刷模式");
 updateAuthUI();
 });
@@ -391,7 +391,10 @@ essay: "🧠 历史大题导图（28题）",
 econ: "📈 微观经济章节题（104题）",
 econ_exam: "📄 微观经济往年真题卷（34题）",
 daofa: "⚖️ 道法客观题（209题）",
-daofa_essay: "🗺️ 道法大题导图（71题）"
+daofa_essay: "🗺️ 道法大题导图（71题）",
+xigai_essay: "🏛️ 大二习概重点导图（6专题）",
+yuwen_essay: "📖 大学语文复习导图（24考点）",
+python_essay: "🐍 Python基础导图（21考点）"
 };
 const modsArr = Array.isArray(r.unlocked_modules) && r.unlocked_modules.length ? r.unlocked_modules : [r.unlocked_module];
 const modLabel = modsArr.map(m => MOD_NAMES[m] || m).join(" + ");
@@ -414,7 +417,10 @@ essay: "#8b2635",
 econ: "#0f5c52",
 econ_exam: "#0b4f5c",
 daofa: "#4c3b8a",
-daofa_essay: "#9c4221"
+daofa_essay: "#9c4221",
+xigai_essay: "#a61b29",
+yuwen_essay: "#6b4423",
+python_essay: "#1e4e8c"
 };
 let mobileHeaderHidden = false;
 let lastMobileScrollY = window.scrollY || 0;
