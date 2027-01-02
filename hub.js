@@ -409,9 +409,53 @@ const hint = document.getElementById("mineBuyHint");
 if (hint) hint.textContent = (window.APP_CONFIG && window.APP_CONFIG.BUY_HINT) || "";
 }
 }
+function renderHomeSubjectsRail() {
+const rail = document.getElementById("homeSubjectsRail");
+if (!rail) return;
+const gradeMeta = [
+{ key: "freshman", label: "大一", cls: "g1" },
+{ key: "sophomore", label: "大二", cls: "g2" },
+{ key: "junior", label: "大三", cls: "g3" }
+];
+const allLive = [];
+gradeMeta.forEach(g => {
+(GRADE_CATALOG[g.key] || []).forEach(c => {
+if (!c.dev) allLive.push(Object.assign({ gradeLabel: g.label, gradeCls: g.cls }, c));
+});
+});
+const titleEl = document.getElementById("homeShelfTitle");
+if (titleEl) titleEl.textContent = `📚 ${allLive.length} 门学科已上线 · 左右滑动直达`;
+rail.innerHTML = allLive.map(c => {
+const unlockedCnt = (c.modules || []).filter(m => authState && authState.unlocks && authState.unlocks[m]).length;
+const allOk = c.modules && c.modules.length && unlockedCnt === c.modules.length;
+const anyOk = unlockedCnt > 0;
+const badgeTxt = allOk ? "✅ 已解锁" : (anyOk ? "🔓 部分" : "🔒 试刷");
+const color = (typeof SUBJECT_THEME_COLORS !== "undefined" && SUBJECT_THEME_COLORS[c.subject]) || "#1d3b66";
+const shortTitle = (COURSE_LABELS[c.courseId] || c.title || "").replace(/^\S+\s+/, "") || c.title;
+const metaTxt = (c.pills || []).join(" · ");
+return `<button class="home-subj-card" type="button" data-rail-enter="${escapeHtml(c.subject)}">
+<span class="home-subj-bar" style="background:${escapeHtml(color)};"></span>
+<div class="home-subj-body">
+<div class="home-subj-top">
+<span class="home-subj-grade ${c.gradeCls}">${c.gradeLabel}</span>
+<span class="home-subj-badge ${anyOk ? "unlocked" : ""}">${badgeTxt}</span>
+</div>
+<div class="home-subj-name" title="${escapeHtml(c.title)}">${escapeHtml(shortTitle)}</div>
+<div class="home-subj-meta" title="${escapeHtml(metaTxt)}">${escapeHtml(metaTxt)}</div>
+</div>
+</button>`;
+}).join("");
+rail.querySelectorAll("[data-rail-enter]").forEach(btn => {
+btn.addEventListener("click", () => {
+practiceOrigin = "home";
+enterPractice(btn.dataset.railEnter, "all");
+});
+});
+}
 function renderHubViews() {
 updateGlobalNavUI();
 updatePracticeHeaderNav();
+renderHomeSubjectsRail();
 const cur = document.body.dataset.view || "home";
 if (cur === "subjects") renderSubjectsView();
 else if (cur === "wrong") renderWrongHubView();
@@ -476,9 +520,13 @@ const freshStart = homeStart.cloneNode(true);
 homeStart.parentNode.replaceChild(freshStart, homeStart);
 freshStart.addEventListener("click", () => switchView("subjects"));
 }
-document.querySelectorAll("#homeView [data-home-enter]").forEach(btn => {
-btn.addEventListener("click", () => { practiceOrigin = "home"; }, true);
-});
+const hPrev = document.getElementById("homeShelfPrev");
+const hNext = document.getElementById("homeShelfNext");
+const hRail = document.getElementById("homeSubjectsRail");
+if (hPrev && hRail) hPrev.addEventListener("click", () => hRail.scrollBy({ left: -240, behavior: "smooth" }));
+if (hNext && hRail) hNext.addEventListener("click", () => hRail.scrollBy({ left: 240, behavior: "smooth" }));
+const hAll = document.getElementById("btnHomeAllSubjects");
+if (hAll) hAll.addEventListener("click", () => switchView("subjects"));
 const mLogin = document.getElementById("btnMineOpenLogin");
 if (mLogin) mLogin.addEventListener("click", () => { authState.authTab = "login"; openAuthModal(); });
 const mReg = document.getElementById("btnMineOpenReg");
