@@ -50,6 +50,7 @@ let currentOrder = null;
 let orderPollTimer = null;
 let pendingReopenShopAfterAuth = false;
 let myOrdersCache = [];
+let mineOrdersExpanded = false;
 
 function fmtMoney(cents) {
 return (Number(cents || 0) / 100).toFixed(1).replace(/\.0$/, "");
@@ -416,7 +417,12 @@ box.innerHTML = `<div style="font-size:12.5px;color:#64748b;padding:10px 4px;">�
 return;
 }
 const ST_TEXT = { pending: "⏳ 待核验开通", approved: "✅ 已核验解锁", rejected: "❌ 未核实已驳回", cancelled: "已取消" };
-box.innerHTML = myOrdersCache.map(o => {
+const hasMore = myOrdersCache.length > 2;
+const visibleOrders = (hasMore && !mineOrdersExpanded) ? myOrdersCache.slice(0, 2) : myOrdersCache;
+const toggleHtml = hasMore
+? `<button type="button" class="btn" id="btnToggleMineOrders" style="width:100%;margin-top:4px;font-size:12.5px;font-weight:700;color:#475569;background:#f8fafc;">${mineOrdersExpanded ? "收起历史订单 ▴" : `展开其余 ${myOrdersCache.length - 2} 条订单（共 ${myOrdersCache.length} 条） ▾`}</button>`
+: "";
+box.innerHTML = visibleOrders.map(o => {
 const mods = (o.modules || []).map(k => getModLabel(k)).join(" + ");
 const amt = fmtMoney(o.amount_cents);
 const cancelBtn = o.status === "pending"
@@ -432,7 +438,10 @@ return `<div class="mine-order-row">
 ${noteLine}
 </div>
 </div>`;
-}).join("");
+}).join("") + toggleHtml;
+
+const togBtn = document.getElementById("btnToggleMineOrders");
+if (togBtn) togBtn.onclick = () => { mineOrdersExpanded = !mineOrdersExpanded; renderMineOrders(); };
 
 box.querySelectorAll("[data-cancel-ord]").forEach(btn => {
 btn.onclick = async () => {
