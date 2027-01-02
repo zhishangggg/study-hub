@@ -1,0 +1,461 @@
+/* =========================================================================
+Global 4-Tab Router + Subjects (大一/大二/大三) + Wrong-Book Hub + Mine View
+========================================================================= */
+(function () {
+const COURSE_LABELS = {
+history_group: "📚 近现代史",
+econ_group: "📈 微观经济",
+daofa_group: "⚖️ 道德与法治"
+};
+const GRADE_CATALOG = {
+freshman: [
+{
+courseId: "history_group",
+subject: "history",
+title: "📚 中国近现代史纲要",
+desc: "全 10 章高频单选精校解析 + 第 1–7 章 28 道核心大题思维导图挖空",
+ribbon: "经典王牌",
+ribbonCls: "",
+modules: ["history", "essay"],
+pills: ["431 道单选", "28 道大题导图"]
+},
+{
+courseId: "econ_group",
+subject: "econ",
+title: "📈 微观经济学",
+desc: "全 6 章单选与 10 道步骤计算大题 + 杭电 34 题往年真题卷（含作图）",
+ribbon: "含往年真题卷",
+ribbonCls: "hot",
+modules: ["econ", "econ_exam"],
+pills: ["104 道章节题", "34 题往年真题"]
+},
+{
+courseId: "daofa_group",
+subject: "daofa",
+title: "⚖️ 思想道德与法治",
+desc: "全 7 章 209 道客观题（单选+多选+判断）+ 71 道核心考点大题导图",
+ribbon: "全新上线",
+ribbonCls: "new",
+modules: ["daofa", "daofa_essay"],
+pills: ["209 道客观题", "71 道大题导图"]
+}
+],
+sophomore: [
+{ dev: true, title: "📕 马克思主义基本原理", desc: "全章节客观题（单选/多选/判断）与核心大题导图筹备中", ribbon: "开发中" },
+{ dev: true, title: "📊 宏观经济学", desc: "国民收入核算、IS-LM 模型、计算大题与真题整理中", ribbon: "开发中" },
+{ dev: true, title: "🎲 概率论与数理统计", desc: "高频公式梳理、典型大题分步详解筹备中", ribbon: "开发中" },
+{ dev: true, title: "🏛️ 毛概 / 习概", desc: "期末高频选择题与主观题背诵导图整理中", ribbon: "开发中" }
+],
+junior: [
+{ dev: true, title: "💼 经管 / 理工专业核心课", desc: "按期末高频需求持续整理收录中，欢迎反馈需要的课程", ribbon: "敬请期待" },
+{ dev: true, title: "🎓 考研公共课刷题专区", desc: "政治高频考点与核心真题模块规划筹备中", ribbon: "敬请期待" }
+]
+};
+const WRONG_MODULES = [
+{ key: "history", course: "history_group", name: "近代史单选", icon: "📘", iconBg: "#e8effa", desc: "答错与原卷错题汇总，支持 1234 键专项重刷与背解析", isEssay: false },
+{ key: "essay", course: "history_group", name: "历史大题导图", icon: "🧠", iconBg: "#fdecef", desc: "标记为「重点再背」的历史核心大题，一键进挖空自测", isEssay: true },
+{ key: "econ", course: "econ_group", name: "微观经济章节", icon: "📗", iconBg: "#e6f4f1", desc: "微观单选与计算大题错题汇总，攻克易错公式与推导", isEssay: false },
+{ key: "econ_exam", course: "econ_group", name: "微观往年真题卷", icon: "📄", iconBg: "#e6f3f6", desc: "杭电 A 卷单选、判断、名解、计算与论述作图错题集", isEssay: false },
+{ key: "daofa", course: "daofa_group", name: "道法客观题库", icon: "📙", iconBg: "#f1eefc", desc: "道法单选、多选与判断易错题汇总，查漏补缺", isEssay: false },
+{ key: "daofa_essay", course: "daofa_group", name: "道法大题导图", icon: "🗺️", iconBg: "#fef3ec", desc: "标记为「重点再背」的道法大题考点，快速复盘背诵", isEssay: true }
+];
+const UNLOCK_MODULES = [
+{ key: "history", label: "📚 近代史单选", prefix: "HS-" },
+{ key: "essay", label: "🧠 历史大题导图", prefix: "HM-" },
+{ key: "econ", label: "📈 微观经济章节", prefix: "EC-" },
+{ key: "econ_exam", label: "📄 微观往年真题", prefix: "EE-" },
+{ key: "daofa", label: "⚖️ 道法客观题", prefix: "DF-" },
+{ key: "daofa_essay", label: "🗺️ 道法大题导图", prefix: "DM-" }
+];
+let activeGrade = "freshman";
+let wrongFilter = "all";
+let prevMainView = "home";
+let practiceOrigin = "subjects";
+function getViewEl(v) {
+if (v === "home") return document.getElementById("homeView");
+if (v === "subjects") return document.getElementById("subjectsView");
+if (v === "wrong") return document.getElementById("wrongHubView");
+if (v === "mine") return document.getElementById("mineView");
+return document.getElementById("appView");
+}
+function updateGlobalNavUI() {
+const cur = document.body.dataset.view || "home";
+document.querySelectorAll(".gnav-tab[data-nav-view]").forEach(btn => {
+btn.classList.toggle("active", btn.dataset.navView === cur);
+});
+const dot = document.getElementById("gnavUserDot");
+if (dot) dot.classList.toggle("on", Boolean(authState && authState.token));
+let totalWrong = 0;
+WRONG_MODULES.forEach(m => {
+const qs = QUESTIONS_BY_SUBJECT[m.key] || [];
+totalWrong += qs.filter(q => state.wrongSet[q.uid]).length;
+});
+const wb = document.getElementById("gnavWrongBadge");
+if (wb) {
+if (totalWrong > 0) {
+wb.textContent = totalWrong > 99 ? "99+" : String(totalWrong);
+wb.style.display = "inline-block";
+} else {
+wb.style.display = "none";
+}
+}
+}
+function updatePracticeHeaderNav() {
+const courseId = getCourseIdForSubject(state.subject);
+const courseEl = document.getElementById("practiceCourseName");
+if (courseEl) courseEl.textContent = COURSE_LABELS[courseId] || "📚 刷题";
+const backBtn = document.getElementById("btnBackHome");
+if (backBtn) {
+backBtn.textContent = practiceOrigin === "wrong" ? "‹ 错题本" : "‹ 科目";
+backBtn.title = practiceOrigin === "wrong" ? "返回错题本汇总" : "返回科目列表";
+}
+}
+function switchView(nextView, opts) {
+opts = opts || {};
+const cur = document.body.dataset.view || "home";
+if (nextView !== "practice" && cur !== "practice" && cur !== nextView) {
+prevMainView = cur;
+}
+if (nextView !== "practice") {
+if (typeof closeMobileDrawer === "function") closeMobileDrawer();
+if (typeof setMobileHeaderHidden === "function") setMobileHeaderHidden(false);
+}
+const doApply = () => {
+document.body.dataset.view = nextView;
+document.body.classList.toggle("view-home", nextView !== "practice");
+if (nextView === "home") {
+document.title = "期末速成 · Study Hub — 高校期末刷题与思维导图平台";
+} else if (nextView === "subjects") {
+document.title = "选择科目 · 期末速成 Study Hub";
+renderSubjectsView();
+} else if (nextView === "wrong") {
+document.title = "错题本汇总 · 期末速成 Study Hub";
+renderWrongHubView();
+} else if (nextView === "mine") {
+document.title = "我的账号 · 期末速成 Study Hub";
+renderMineView();
+} else if (nextView === "practice") {
+updatePracticeHeaderNav();
+}
+updateGlobalNavUI();
+if (typeof updateThemeColor === "function") updateThemeColor();
+if (typeof syncHeaderHeight === "function" && nextView === "practice") syncHeaderHeight();
+window.scrollTo({ top: 0, behavior: "instant" });
+if (!opts.instant && typeof playStageAnim === "function") {
+const targetEl = getViewEl(nextView);
+if (targetEl) {
+targetEl.classList.remove("stage-leave");
+playStageAnim(targetEl, "stage-enter");
+}
+}
+};
+if (opts.instant || cur === nextView) {
+doApply();
+return;
+}
+const oldEl = getViewEl(cur);
+if (oldEl && typeof playStageAnim === "function") {
+clearTimeout(window._hubSwitchTimer);
+playStageAnim(oldEl, "stage-leave");
+window._hubSwitchTimer = setTimeout(() => {
+oldEl.classList.remove("stage-leave");
+doApply();
+}, 135);
+} else {
+doApply();
+}
+}
+function renderSubjectsView() {
+document.querySelectorAll(".grade-tab[data-grade]").forEach(btn => {
+btn.classList.toggle("active", btn.dataset.grade === activeGrade);
+});
+const grid = document.getElementById("subjectsGrid");
+if (!grid) return;
+const list = GRADE_CATALOG[activeGrade] || [];
+grid.innerHTML = list.map(item => {
+if (item.dev) {
+return `<div class="subj-card is-dev">
+<span class="subj-card-ribbon dev">${escapeHtml(item.ribbon)}</span>
+<div>
+<div class="subj-card-top"><h3 class="subj-card-title">${escapeHtml(item.title)}</h3></div>
+<p class="subj-card-desc">${escapeHtml(item.desc)}</p>
+</div>
+<div class="subj-card-foot">
+<span style="font-size:12px;color:#b45309;font-weight:600;">持续整理更新中</span>
+<button type="button" class="subj-btn-soon" disabled>敬请期待</button>
+</div>
+</div>`;
+}
+const unlockedCnt = item.modules.filter(m => authState && authState.unlocks && authState.unlocks[m]).length;
+const allOk = unlockedCnt === item.modules.length;
+const anyOk = unlockedCnt > 0;
+const lockCls = allOk ? "ok" : (anyOk ? "part" : "");
+const lockTxt = allOk ? "✅ 已解锁" : (anyOk ? "🔓 部分解锁" : "🔒 试刷");
+let wrongCnt = 0;
+item.modules.forEach(m => {
+wrongCnt += (QUESTIONS_BY_SUBJECT[m] || []).filter(q => state.wrongSet[q.uid]).length;
+});
+return `<div class="subj-card" data-open-course="${item.subject}" data-course-id="${item.courseId}">
+<span class="subj-card-ribbon ${item.ribbonCls}">${escapeHtml(item.ribbon)}</span>
+<div>
+<div class="subj-card-top">
+<h3 class="subj-card-title">${escapeHtml(item.title)}</h3>
+<span class="subj-card-lock ${lockCls}">${lockTxt}</span>
+</div>
+<p class="subj-card-desc">${escapeHtml(item.desc)}</p>
+<div class="subj-card-subpills">${item.pills.map(p => `<span class="subj-subpill">${escapeHtml(p)}</span>`).join("")}</div>
+</div>
+<div class="subj-card-foot">
+<button type="button" class="subj-btn-sec" data-open-course-wrong="${item.courseId}">📋 错题本${wrongCnt ? ` (${wrongCnt})` : ""}</button>
+<button type="button" class="subj-btn-enter" data-enter-subj="${item.subject}">⚡ 进入</button>
+</div>
+</div>`;
+}).join("");
+grid.querySelectorAll(".subj-card[data-open-course]").forEach(card => {
+card.addEventListener("click", e => {
+if (e.target.closest("[data-open-course-wrong]")) return;
+practiceOrigin = "subjects";
+enterPractice(card.dataset.openCourse, "all");
+});
+});
+grid.querySelectorAll("[data-open-course-wrong]").forEach(btn => {
+btn.addEventListener("click", e => {
+e.stopPropagation();
+wrongFilter = btn.dataset.openCourseWrong;
+switchView("wrong");
+});
+});
+}
+function renderWrongHubView() {
+document.querySelectorAll(".wrong-flt-btn[data-wrong-flt]").forEach(btn => {
+btn.classList.toggle("active", btn.dataset.wrongFlt === wrongFilter);
+});
+const grid = document.getElementById("wrongHubGrid");
+if (!grid) return;
+let totalAllWrong = 0;
+const cardsData = WRONG_MODULES.map(m => {
+const qs = QUESTIONS_BY_SUBJECT[m.key] || [];
+const wrongCount = qs.filter(q => state.wrongSet[q.uid]).length;
+totalAllWrong += wrongCount;
+let mastered = 0;
+qs.forEach(q => {
+const a = state.answers[q.uid];
+if (!a) return;
+if (m.isEssay || q.type === "calc") {
+if (a === "SELF_OK") mastered++;
+} else if (a === q.answer) {
+mastered++;
+}
+});
+const pct = qs.length ? Math.round((mastered / qs.length) * 100) : 0;
+return Object.assign({}, m, { total: qs.length, wrongCount, pct });
+});
+const sumEl = document.getElementById("wrongTotalSummary");
+if (sumEl) sumEl.textContent = `全站共 ${totalAllWrong} 题待复习`;
+const filtered = cardsData.filter(item => {
+if (wrongFilter === "all") return true;
+if (wrongFilter === "has_wrong") return item.wrongCount > 0;
+return item.course === wrongFilter;
+});
+grid.innerHTML = filtered.length ? filtered.map(item => `
+<button type="button" class="wrong-mod-card" data-open-wrong-mod="${item.key}">
+<div>
+<div class="wrong-mod-head">
+<div class="wrong-mod-title-wrap">
+<span class="wrong-book-icon" style="background:${item.iconBg};">${item.icon}</span>
+<span class="wrong-mod-name">${escapeHtml(item.name)}</span>
+</div>
+<span class="wrong-mod-tag ${item.isEssay ? "essay" : ""}">${item.isEssay ? "生疏本" : "错题本"}</span>
+</div>
+<p class="wrong-mod-desc">${escapeHtml(item.desc)}</p>
+</div>
+<div class="wrong-mod-foot">
+<div class="wrong-metrics">
+<div class="wrong-metric-box">
+<span class="wrong-metric-lbl">${item.isEssay ? "重点再背" : "待复习错题"}</span>
+<span class="wrong-metric-val ${item.wrongCount > 0 ? "bad" : ""}">${item.wrongCount}</span>
+</div>
+<span class="wrong-metric-sep"></span>
+<div class="wrong-metric-box">
+<span class="wrong-metric-lbl">模块掌握率</span>
+<span class="wrong-metric-val ok">${item.pct}%</span>
+</div>
+</div>
+<span class="wrong-go">进入练习 →</span>
+</div>
+</button>
+`).join("") : `<div style="grid-column:1/-1;text-align:center;padding:42px 16px;color:#64748b;background:#fff;border-radius:16px;border:1px dashed #cbd5e1;">🎉 当前筛选下暂无待复习的错题或生疏考点！</div>`;
+grid.querySelectorAll("[data-open-wrong-mod]").forEach(btn => {
+btn.addEventListener("click", () => {
+practiceOrigin = "wrong";
+enterPractice(btn.dataset.openWrongMod, "wrong");
+});
+});
+}
+function renderMineView() {
+const isLogged = Boolean(authState && authState.token);
+const guestBox = document.getElementById("mineGuestBox");
+const loggedBox = document.getElementById("mineLoggedBox");
+if (guestBox) guestBox.style.display = isLogged ? "none" : "block";
+if (loggedBox) loggedBox.style.display = isLogged ? "block" : "none";
+const unlockGrid = document.getElementById("mineUnlockGrid");
+if (unlockGrid) {
+unlockGrid.innerHTML = UNLOCK_MODULES.map(m => {
+const ok = Boolean(authState && authState.unlocks && authState.unlocks[m.key]);
+return `<div class="mine-unlock-item ${ok ? "on" : ""}" data-mine-enter="${m.key}">
+<span class="mine-unlock-name">${m.label}</span>
+<span class="mine-unlock-st">${ok ? "✅ 已永久解锁" : `🔒 试刷 (${m.prefix})`}</span>
+</div>`;
+}).join("");
+unlockGrid.querySelectorAll("[data-mine-enter]").forEach(el => {
+el.addEventListener("click", () => {
+practiceOrigin = "mine";
+enterPractice(el.dataset.mineEnter, "all");
+});
+});
+}
+if (isLogged) {
+const av = document.getElementById("mineAvatar");
+const nm = document.getElementById("mineUserName");
+const sb = document.getElementById("mineUserSub");
+if (av) av.textContent = (authState.username || "U").slice(0, 1).toUpperCase();
+if (nm) nm.textContent = authState.username;
+const dCnt = authState.deviceCount || (authState.devices ? authState.devices.length : 1) || 1;
+if (sb) sb.textContent = `已绑定 ${dCnt} / 2 台设备 · 云端实时同步已开启`;
+const devBox = document.getElementById("mineDeviceList");
+if (devBox) {
+if (!authState.devices || !authState.devices.length) {
+devBox.innerHTML = `<div class="device-row"><span>加载设备列表中...</span></div>`;
+} else {
+devBox.innerHTML = authState.devices.map(d => `
+<div class="device-row">
+<span>${escapeHtml(d.device_name)}${d.is_current ? ' <strong style="color:var(--ok)">(本机)</strong>' : ''}</span>
+<button class="mini-btn" data-mine-unbind="${d.id}" type="button">解绑</button>
+</div>
+`).join("");
+devBox.querySelectorAll("[data-mine-unbind]").forEach(btn => {
+btn.addEventListener("click", async () => {
+if (!confirm("确定解绑该设备吗？（自助解绑每 7 天仅限 1 次）")) return;
+const r = await rpcCall("api_unbind_device", {
+p_token: authState.token,
+p_device_id: getOrCreateDeviceId(),
+p_target_device_uuid: btn.dataset.mineUnbind
+});
+if (!r.ok) { alert(r.error || "解绑失败"); return; }
+alert("设备解绑成功！");
+await bootstrapCloudSession();
+});
+});
+}
+}
+const hint = document.getElementById("mineBuyHint");
+if (hint) hint.textContent = (window.APP_CONFIG && window.APP_CONFIG.BUY_HINT) || "";
+}
+}
+function renderHubViews() {
+updateGlobalNavUI();
+updatePracticeHeaderNav();
+const cur = document.body.dataset.view || "home";
+if (cur === "subjects") renderSubjectsView();
+else if (cur === "wrong") renderWrongHubView();
+else if (cur === "mine") renderMineView();
+}
+window.switchView = switchView;
+window.renderHubViews = renderHubViews;
+window.updatePracticeHeaderNav = updatePracticeHeaderNav;
+window.enterHome = function () {
+switchView("home");
+};
+window.enterPractice = function (subj, scope, instant) {
+if (subj && SUBJECTS[subj]) state.subject = subj;
+if (scope) {
+state.scope = scope;
+state.examSubmitted = false;
+state.wrongViewKeep = {};
+}
+savePrefs();
+renderAll();
+switchView("practice", { instant: Boolean(instant) });
+};
+document.querySelectorAll(".gnav-tab[data-nav-view]").forEach(btn => {
+btn.addEventListener("click", () => switchView(btn.dataset.navView));
+});
+const gBack = document.getElementById("gnavBackBtn");
+if (gBack) {
+gBack.addEventListener("click", () => {
+const cur = document.body.dataset.view || "home";
+if (cur !== "home") switchView(prevMainView && prevMainView !== cur ? prevMainView : "home");
+});
+}
+document.querySelectorAll(".grade-tab[data-grade]").forEach(btn => {
+btn.addEventListener("click", () => {
+activeGrade = btn.dataset.grade;
+renderSubjectsView();
+});
+});
+document.querySelectorAll(".wrong-flt-btn[data-wrong-flt]").forEach(btn => {
+btn.addEventListener("click", () => {
+wrongFilter = btn.dataset.wrongFlt;
+renderWrongHubView();
+});
+});
+const wBack = document.getElementById("btnWrongBack");
+if (wBack) wBack.addEventListener("click", () => switchView("home"));
+const pBack = document.getElementById("btnBackHome");
+if (pBack) {
+const freshBack = pBack.cloneNode(true);
+pBack.parentNode.replaceChild(freshBack, pBack);
+freshBack.addEventListener("click", () => {
+switchView(practiceOrigin === "wrong" ? "wrong" : "subjects");
+});
+}
+document.querySelectorAll("[data-practice-nav]").forEach(btn => {
+btn.addEventListener("click", () => switchView(btn.dataset.practiceNav));
+});
+const homeStart = document.getElementById("btnHomeStart");
+if (homeStart) {
+const freshStart = homeStart.cloneNode(true);
+homeStart.parentNode.replaceChild(freshStart, homeStart);
+freshStart.addEventListener("click", () => switchView("subjects"));
+}
+document.querySelectorAll("#homeView [data-home-enter]").forEach(btn => {
+btn.addEventListener("click", () => { practiceOrigin = "home"; }, true);
+});
+const mLogin = document.getElementById("btnMineOpenLogin");
+if (mLogin) mLogin.addEventListener("click", () => { authState.authTab = "login"; openAuthModal(); });
+const mReg = document.getElementById("btnMineOpenReg");
+if (mReg) mReg.addEventListener("click", () => { authState.authTab = "register"; openAuthModal(); });
+const mLogout = document.getElementById("btnMineLogout");
+if (mLogout) mLogout.addEventListener("click", () => {
+const orig = document.getElementById("btnLogout");
+if (orig) orig.click();
+});
+const mRedeem = document.getElementById("btnMineRedeem");
+if (mRedeem) {
+mRedeem.addEventListener("click", async () => {
+const inp = document.getElementById("inpMineRedeem");
+const msg = document.getElementById("mineRedeemMsg");
+const code = (inp ? inp.value : "").trim().toUpperCase();
+msg.className = "form-msg";
+if (!code) { msg.textContent = "请输入兑换码"; msg.className = "form-msg err"; return; }
+mRedeem.disabled = true;
+const r = await rpcCall("api_redeem_code", { p_token: authState.token, p_device_id: getOrCreateDeviceId(), p_code: code });
+mRedeem.disabled = false;
+if (!r.ok) { msg.textContent = r.error || "兑换失败"; msg.className = "form-msg err"; return; }
+const MOD_NAMES = {
+history: "📚 近代史单选（431题）", essay: "🧠 历史大题导图（28题）",
+econ: "📈 微观经济章节题（104题）", econ_exam: "📄 微观经济往年真题卷（34题）",
+daofa: "⚖️ 道法客观题（209题）", daofa_essay: "🗺️ 道法大题导图（71题）"
+};
+const modsArr = Array.isArray(r.unlocked_modules) && r.unlocked_modules.length ? r.unlocked_modules : [r.unlocked_module];
+msg.textContent = `🎉 核销成功！已永久解锁【${modsArr.map(m => MOD_NAMES[m] || m).join(" + ")}】`;
+msg.className = "form-msg ok";
+if (inp) inp.value = "";
+await bootstrapCloudSession();
+});
+}
+if (!document.body.dataset.view) {
+document.body.dataset.view = document.body.classList.contains("view-home") ? "home" : "practice";
+}
+renderHubViews();
+})();
