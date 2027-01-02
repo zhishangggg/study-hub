@@ -5,6 +5,40 @@ let allUsersCache = [];
 let allCodesCache = [];
 let allOrdersCache = [];
 let orderLimit = 15;
+let lastKnownPendingOrders = -1;
+let autoPollTimer = null;
+function playDingSound() {
+try {
+const Ctx = window.AudioContext || window.webkitAudioContext;
+if (!Ctx) return;
+const ctx = new Ctx();
+[[880, 0, 0.14], [1174.66, 0.13, 0.22]].forEach(([freq, start, dur]) => {
+const osc = ctx.createOscillator();
+const gain = ctx.createGain();
+osc.type = "sine";
+osc.frequency.value = freq;
+gain.gain.setValueAtTime(0.18, ctx.currentTime + start);
+gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + dur);
+osc.connect(gain);
+gain.connect(ctx.destination);
+osc.start(ctx.currentTime + start);
+osc.stop(ctx.currentTime + start + dur);
+});
+} catch (_) {}
+}
+function startAdminAutoPoll() {
+if (autoPollTimer) return;
+autoPollTimer = setInterval(() => {
+if (adminKey && document.getElementById("dashArea").style.display !== "none" && !document.hidden) {
+loadDashboard();
+}
+}, 25000);
+}
+function stopAdminAutoPoll() {
+if (autoPollTimer) { clearInterval(autoPollTimer); autoPollTimer = null; }
+document.title = "管理员后台 · 卡密与用户管理";
+lastKnownPendingOrders = -1;
+}
 function fmtYuan(cents) {
 return (Number(cents || 0) / 100).toFixed(1).replace(/\.0$/, "");
 }
@@ -451,6 +485,13 @@ document.getElementById("btnTopRefresh").style.display = "inline-flex";
 if (Array.isArray(r.catalog) && r.catalog.length) applyDynamicAdminCatalog(r.catalog);
 const st = r.stats || {};
 const pCnt = st.orders_pending || 0;
+if (lastKnownPendingOrders >= 0 && pCnt > lastKnownPendingOrders) {
+playDingSound();
+showToast(`🔔 收到 ${pCnt - lastKnownPendingOrders} 笔新直购订单待核验！`);
+}
+lastKnownPendingOrders = pCnt;
+document.title = pCnt > 0 ? `【🔔 ${pCnt} 笔待核验】管理员后台` : "管理员后台 · 卡密与用户管理";
+startAdminAutoPoll();
 const navBadge = document.getElementById("navPendingBadge");
 if (navBadge) { navBadge.textContent = String(pCnt); navBadge.style.display = pCnt > 0 ? "inline-block" : "none"; }
 document.getElementById("orderStatsGrid").innerHTML = [
@@ -541,6 +582,7 @@ await loadDashboard();
 showToast("数据已刷新");
 };
 document.getElementById("btnAdminLogout").onclick = () => {
+stopAdminAutoPoll();
 adminKey = "";
 sessionStorage.removeItem(ADMIN_SESSION_KEY);
 document.getElementById("loginCard").style.display = "block";
