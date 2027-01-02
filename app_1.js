@@ -59,11 +59,7 @@ rebuildQuestionIndex();
 const STORAGE_KEY = "jinxiandaishi_8ch_practice_v2";
 const PREF_KEY = "dual_subject_practice_pref_v1";
 function buildDefaultWrongSet() {
-const set = {};
-QUESTIONS_BY_SUBJECT.history.forEach(q => {
-if (q.origTag === "原错题") set[q.uid] = true;
-});
-return set;
+return {};
 }
 let state = {
 subject: "history",  // "history" | "essay" | "econ" | "daofa" | "daofa_essay"
@@ -339,8 +335,12 @@ const raw = localStorage.getItem(STORAGE_KEY);
 if (raw) {
 const saved = JSON.parse(raw);
 state.answers = saved.answers || {};
-state.wrongSet = saved.wrongSet || buildDefaultWrongSet();
+state.wrongSet = saved.wrongSet || {};
 state.updatedAt = saved.updatedAt || 0;
+if (!state.updatedAt && Object.keys(state.answers).length === 0) {
+const wks = Object.keys(state.wrongSet);
+if (wks.length === 1 && wks[0] === "ch1-q3") state.wrongSet = {};
+}
 } else {
 state.wrongSet = buildDefaultWrongSet();
 state.updatedAt = 0;

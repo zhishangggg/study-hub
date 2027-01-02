@@ -119,16 +119,13 @@ renderAll();
 });
 document.getElementById("btnReset").addEventListener("click", () => {
 const subjName = SUBJECTS[state.subject].shortName;
-const extraMsg = state.subject === "history" ? "（历史错题本将恢复为原 48 道错题，不影响其他学科进度）" : "（不影响其他学科进度）";
+const extraMsg = "（不影响其他学科进度）";
 if (!confirm(`确定清空「${subjName}」的全部作答进度与错题本吗？${extraMsg}`)) return;
 getCurrentSubjectQuestions().forEach(q => {
 delete state.answers[q.uid];
 delete state.multiDrafts[q.uid];
 delete state.wrongSet[q.uid];
 delete state.revealedCalc[q.uid];
-if (state.subject === "history" && q.origTag === "原错题") {
-state.wrongSet[q.uid] = true;
-}
 });
 state.examSubmitted = false;
 saveState();

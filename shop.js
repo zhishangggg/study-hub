@@ -136,7 +136,7 @@ foot.style.display = "none";
 body.innerHTML = `
 <div class="shop-guest-box">
 <h3>👤 请先登录或 3 秒注册账号</h3>
-<p>购买后将直接永久开通到你的账号，支持<strong>手机 + 电脑任意 2 台设备</strong>云同步做题与错题本。<br/>任意 1 个模块 <strong>¥6.9</strong> · 任意 2 个模块 <strong>¥11.9（立省 ¥1.9）</strong></p>
+<p>购买后将直接永久开通到你的账号，支持<strong>手机 + 电脑任意 2 台设备</strong>云同步做题与错题本。<br/>任意 1 个模块 <strong>¥6.9</strong> · 任意 2 个模块 <strong>¥11.9</strong></p>
 <div class="shop-guest-btns">
 <button type="button" class="btn btn-primary" id="shopGoLogin" style="padding:10px 22px;font-weight:800;">立即登录</button>
 <button type="button" class="btn" id="shopGoReg" style="padding:10px 20px;font-weight:800;">3 秒注册新账号</button>
@@ -196,7 +196,7 @@ body.innerHTML = `
 <div class="shop-sec-label"><span>大二模块</span><span>重中之重</span></div>
 <div class="shop-mod-grid">${renderGroup(sophomore)}</div>
 ${junior.length ? `<div class="shop-sec-label"><span>大三模块</span><span>持续上新</span></div><div class="shop-mod-grid">${renderGroup(junior)}</div>` : ""}
-<div class="shop-limit-tip" id="shopLimitTip">💡 收费标准：任意 1 个模块 <strong>¥6.9</strong>，任意 2 个模块 <strong>¥11.9（立省 ¥1.9）</strong>。单次最多购买 2 个模块，如需购买更多，请分批购买。</div>
+<div class="shop-limit-tip" id="shopLimitTip">💡 收费标准：任意 1 个模块 <strong>¥6.9</strong>，任意 2 个模块 <strong>¥11.9</strong>。单次最多购买 2 个模块，如需购买更多，请分批购买。</div>
 <div class="shop-alt-row">
 <span>有问题？<button type="button" class="shop-link-btn" data-open-contact="1">点击查看管理员联系方式（QQ）</button></span>
 <button type="button" class="shop-link-btn" id="shopUseCodeBtn">已有兑换码？点此核销 →</button>
@@ -206,8 +206,8 @@ const cnt = selectedMods.length;
 const priceStr = cnt === 1 ? "6.9" : (cnt === 2 ? "11.9" : "0");
 foot.innerHTML = `
 <div class="shop-total-box">
-<div class="shop-total-price"><span class="yen">¥</span>${priceStr}${cnt === 2 ? '<span class="save">已省 ¥1.9</span>' : ''}</div>
-<div class="shop-total-sub">${cnt === 0 ? "请选择 1～2 个要解锁的模块" : (cnt === 1 ? "再加选 1 个仅需 ¥11.9（立省 ¥1.9）" : "已达单次上限 2 个模块，更多请分批购买")}</div>
+<div class="shop-total-price"><span class="yen">¥</span>${priceStr}</div>
+<div class="shop-total-sub">${cnt === 0 ? "请选择 1～2 个要解锁的模块" : (cnt === 1 ? "再加选 1 个仅需 ¥11.9" : "已达单次上限 2 个模块，更多请分批购买")}</div>
 </div>
 <button type="button" class="shop-pay-btn" id="shopNextPayBtn" ${cnt === 0 ? "disabled" : ""}>${cnt === 0 ? "请先选择模块" : `去扫码支付 ¥${priceStr} →`}</button>`;
 

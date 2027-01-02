@@ -227,7 +227,7 @@ if (state.subject === "history") {
 const origWrongCount = allSubj.filter(q => q.origTag === "原错题").length;
 items = [
 { key: "all", label: `全部 ${subj.chapters.length} 章练习`, count: allSubj.length },
-{ key: "wrong", label: "历史错题本（含原错题）", count: wrongCount },
+{ key: "wrong", label: "历史错题本", count: wrongCount },
 { key: "orig_wrong", label: "原 PDF 错题专项", count: origWrongCount },
 ];
 } else if (isEssaySubject(state.subject)) {
