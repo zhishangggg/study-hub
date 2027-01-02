@@ -3,8 +3,11 @@ let adminKey = sessionStorage.getItem(ADMIN_SESSION_KEY) || "";
 let lastGenTag = "codes";
 let allUsersCache = [];
 let allCodesCache = [];
+let allFeedbackCache = [];
 let codeLimit = 15;
 let userLimit = 15;
+let fbLimit = 15;
+const FB_CAT_LABEL = { subject: "📚 申请加科", bug: "🐛 题目/Bug", idea: "✨ 功能建议" };
 let searchTimer = null;
 const MOD_LABEL = {
 history: "📚 近代史单选",
@@ -339,7 +342,7 @@ document.getElementById("userStatsGrid").innerHTML = [
 { k: "banned", cls: "st-bad", num: st.users_banned || 0, lbl: "已封禁用户" }
 ].map(x => `<button type="button" class="stat ${x.cls}" data-jump-user="${x.k}" data-lbl="${x.lbl}">
 <span class="arrow">↗</span><div class="num">${x.num}</div><div class="lbl">${x.lbl}</div>
-</button>`).join("");
+</button>`).join("") + `<button type="button" class="stat ${(st.feedback_pending || 0) > 0 ? "st-warn" : ""}" id="btnJumpFbStat"><span class="arrow">↗</span><div class="num">${st.feedback_pending || 0}</div><div class="lbl">待处理反馈 (${st.feedback_total || 0})</div></button>`;
 document.getElementById("codeStatsGrid").innerHTML = [
 { k: "history", cls: "", u: st.hs_used || 0, un: st.hs_unused || 0, lbl: "近代史单选 (HS)" },
 { k: "essay", cls: "", u: st.hm_used || 0, un: st.hm_unused || 0, lbl: "历史导图 (HM)" },
@@ -364,6 +367,15 @@ renderUsersView();
 jumpToSection("secUsers", `已跳转：${b.dataset.lbl}`);
 };
 });
+const btnJumpFb = document.getElementById("btnJumpFbStat");
+if (btnJumpFb) btnJumpFb.onclick = () => {
+document.getElementById("fltFbCat").value = "all";
+document.getElementById("fltFbStatus").value = (st.feedback_pending || 0) > 0 ? "pending" : "all";
+document.getElementById("inpFbSearch").value = "";
+fbLimit = 15;
+renderFeedbackView();
+jumpToSection("secFeedback", "已跳转：用户反馈与加课需求");
+};
 document.querySelectorAll("[data-jump-code]").forEach(b => {
 b.onclick = async () => {
 document.getElementById("fltModule").value = b.dataset.jumpCode;
@@ -378,8 +390,10 @@ const loaded = (st.banks_loaded || []).map(m => MOD_LABEL[m] || m).join("、") |
 document.getElementById("bankStatusNote").textContent = "已入库题库：" + loaded;
 allCodesCache = r.codes || [];
 allUsersCache = r.users || [];
+allFeedbackCache = r.feedback || [];
 renderCodesView();
 renderUsersView();
+renderFeedbackView();
 return true;
 }
 document.getElementById("btnAdminLogin").onclick = () => {
@@ -450,6 +464,66 @@ searchTimer = setTimeout(() => { codeLimit = 15; loadDashboard(); }, 280);
 };
 document.getElementById("fltUserStatus").onchange = () => { userLimit = 15; renderUsersView(); };
 document.getElementById("fltUserModule").onchange = () => { userLimit = 15; renderUsersView(); };
+function getFilteredFeedback() {
+const cat = document.getElementById("fltFbCat").value;
+const st = document.getElementById("fltFbStatus").value;
+const q = document.getElementById("inpFbSearch").value.trim().toLowerCase();
+return allFeedbackCache.filter(f => {
+if (cat !== "all" && f.category !== cat) return false;
+if (st !== "all" && f.status !== st) return false;
+if (q && !(`${f.content || ""} ${f.username || ""} ${f.contact || ""} ${f.grade || ""}`).toLowerCase().includes(q)) return false;
+return true;
+});
+}
+function renderFeedbackView() {
+const list = getFilteredFeedback();
+const bEl = document.getElementById("fbCountBadge");
+if (bEl) bEl.textContent = `${list.length} / ${allFeedbackCache.length} 条`;
+const slice = list.slice(0, fbLimit);
+const stPill = s => s === "pending" ? '<span class="pill warn">待处理</span>' : s === "done" ? '<span class="pill ok">已处理</span>' : '<span class="pill muted">已忽略</span>';
+const who = f => [f.username ? `👤 ${esc(f.username)}` : "访客", f.contact ? `📞 ${esc(f.contact)}` : ""].filter(Boolean).join("<br>");
+const catHtml = f => `<span class="pill ${f.category === "subject" ? "mx" : f.category === "bug" ? "bad" : "muted"}">${FB_CAT_LABEL[f.category] || esc(f.category)}</span>${f.grade ? ` <span class="pill muted">${esc(f.grade)}</span>` : ""}`;
+const opsHtml = f => `
+${f.status !== "done" ? `<button class="btn btn-sm btn-ok" data-fb-act="done" data-fb-id="${f.id}">已处理</button>` : `<button class="btn btn-sm" data-fb-act="pending" data-fb-id="${f.id}">重开</button>`}
+${f.status !== "ignored" ? `<button class="btn btn-sm" data-fb-act="ignored" data-fb-id="${f.id}">忽略</button>` : ""}
+<button class="btn btn-sm btn-danger" data-fb-act="delete" data-fb-id="${f.id}">删除</button>`;
+document.getElementById("fbTbody").innerHTML = slice.length ? slice.map(f => `<tr>
+<td style="white-space:nowrap;">${catHtml(f)}</td>
+<td style="max-width:360px;white-space:pre-wrap;word-break:break-word;">${esc(f.content)}</td>
+<td style="font-size:12px;">${who(f)}</td>
+<td>${stPill(f.status)}</td>
+<td style="font-size:11.5px;color:var(--muted);white-space:nowrap;">${fmtTime(f.created_at)}</td>
+<td><div class="row" style="gap:5px;flex-wrap:nowrap;">${opsHtml(f)}</div></td>
+</tr>`).join("") : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:18px;">暂无用户反馈</td></tr>`;
+document.getElementById("fbCards").innerHTML = slice.length ? slice.map(f => `<div class="m-item">
+<div class="m-top"><div>${catHtml(f)}</div>${stPill(f.status)}</div>
+<div style="font-size:13.5px;margin:6px 0;white-space:pre-wrap;word-break:break-word;">${esc(f.content)}</div>
+<div class="m-meta">${who(f).replace(/<br>/g, " · ")} · ${fmtTime(f.created_at)}</div>
+<div class="m-ops">${opsHtml(f)}</div>
+</div>`).join("") : `<div style="text-align:center;color:var(--muted);padding:18px;font-size:13px;">暂无用户反馈</div>`;
+const pager = document.getElementById("fbPager");
+if (list.length > 15) {
+const more = list.length > fbLimit;
+pager.innerHTML = `<span>已显示 ${slice.length} / ${list.length} 条</span><div class="row">${more ? `<button class="btn btn-sm" id="btnMoreFb">展开更多 (+15)</button><button class="btn btn-sm" id="btnAllFb">显示全部</button>` : `<button class="btn btn-sm" id="btnCollapseFb">收起为 15 条</button>`}</div>`;
+const bm = document.getElementById("btnMoreFb"); if (bm) bm.onclick = () => { fbLimit += 15; renderFeedbackView(); };
+const ba = document.getElementById("btnAllFb"); if (ba) ba.onclick = () => { fbLimit = list.length; renderFeedbackView(); };
+const bc = document.getElementById("btnCollapseFb"); if (bc) bc.onclick = () => { fbLimit = 15; renderFeedbackView(); };
+} else {
+pager.innerHTML = list.length ? `<span>共 ${list.length} 条反馈</span>` : "";
+}
+document.querySelectorAll("#secFeedback [data-fb-act]").forEach(b => {
+b.onclick = async () => {
+const act = b.dataset.fbAct;
+if (act === "delete" && !confirm("确定永久删除这条用户反馈吗？")) return;
+const res = await rpc("ops_qx9ypc_update_feedback", { p_admin_key: adminKey, p_id: Number(b.dataset.fbId), p_action: act });
+if (!res.ok) alert(res.error || "操作失败");
+else { showToast(act === "delete" ? "已删除反馈" : "状态已更新"); loadDashboard(); }
+};
+});
+}
+document.getElementById("fltFbCat").onchange = () => { fbLimit = 15; renderFeedbackView(); };
+document.getElementById("fltFbStatus").onchange = () => { fbLimit = 15; renderFeedbackView(); };
+document.getElementById("inpFbSearch").oninput = () => { fbLimit = 15; renderFeedbackView(); };
 document.getElementById("inpUserSearch").oninput = () => { userLimit = 15; renderUsersView(); };
 syncModPickerUI();
 if (adminKey) loadDashboard();

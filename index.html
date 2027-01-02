@@ -203,6 +203,28 @@
 <h3 class="mine-sec-title"><span>📦 全站九模块解锁状态</span><span style="font-size:12px;font-weight:500;color:#64748b;">点击任意模块直接进入</span></h3>
 <div class="mine-unlock-grid" id="mineUnlockGrid"></div>
 </div>
+<div class="mine-card" id="mineFeedbackCard">
+<h3 class="mine-sec-title"><span>💡 提建议 / 申请加新科目</span><span style="font-size:12px;font-weight:500;color:#64748b;">直接发给作者查看</span></h3>
+<div class="mine-fb-cats" role="tablist" aria-label="反馈类型">
+<button class="fb-cat-btn active" type="button" data-fb-cat="subject">📚 申请加新科目</button>
+<button class="fb-cat-btn" type="button" data-fb-cat="bug">🐛 反馈题目 / Bug</button>
+<button class="fb-cat-btn" type="button" data-fb-cat="idea">✨ 功能与体验建议</button>
+</div>
+<div class="mine-fb-grades" id="fbGradeRow">
+<span>所属年级：</span>
+<button class="fb-grade-btn active" type="button" data-fb-grade="大一">大一</button>
+<button class="fb-grade-btn" type="button" data-fb-grade="大二">大二</button>
+<button class="fb-grade-btn" type="button" data-fb-grade="大三">大三</button>
+<button class="fb-grade-btn" type="button" data-fb-grade="通用">其他/通用</button>
+</div>
+<textarea class="mine-fb-textarea" id="inpFbContent" maxlength="500" placeholder="写下你想加的科目名称、题型需求（如：选择题/大题导图/往年真题）或其他说明..."></textarea>
+<div class="mine-fb-meta"><span id="fbCharCount">0 / 500</span></div>
+<div class="mine-fb-foot">
+<input class="form-input" id="inpFbContact" type="text" maxlength="60" placeholder="选填：QQ / 微信 / 昵称（方便回复你）" />
+<button class="btn btn-primary" id="btnSubmitFeedback" type="button" style="padding:9px 18px;font-weight:700;flex-shrink:0;">📨 提交反馈</button>
+</div>
+<div class="form-msg" id="fbFormMsg"></div>
+</div>
 <div class="mine-card mine-donate-bar">
 <div>
 <div style="font-weight:800;font-size:15px;color:#18181b;">☕ 感谢支持 · 请作者喝杯奶茶</div>

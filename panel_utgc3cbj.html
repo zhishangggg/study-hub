@@ -121,6 +121,7 @@ th{background:#f7f9fd;color:var(--muted);font-weight:700;white-space:nowrap}
       <a href="#secGen">🎫 发卡</a>
       <a href="#secCodes">🔎 卡密</a>
       <a href="#secUsers">👥 用户</a>
+      <a href="#secFeedback">💬 反馈</a>
     </nav>
     <div class="card" id="secStats">
       <div class="card-hd">
@@ -244,6 +245,37 @@ th{background:#f7f9fd;color:var(--muted);font-weight:700;white-space:nowrap}
       </div>
       <div class="m-cards" id="usersCards"></div>
       <div class="pager" id="usersPager"></div>
+    </div>
+
+    <!-- 5. 用户反馈与加课需求 -->
+    <div class="card" id="secFeedback">
+      <div class="card-hd">
+        <h2>💬 用户反馈与加课需求</h2>
+        <span id="fbCountBadge" class="pill muted">0 条</span>
+      </div>
+      <div class="filter-bar">
+        <select class="sel" id="fltFbCat">
+          <option value="all">全部类型</option>
+          <option value="subject">📚 申请加新科目</option>
+          <option value="bug">🐛 题目 / Bug</option>
+          <option value="idea">✨ 功能建议</option>
+        </select>
+        <select class="sel" id="fltFbStatus">
+          <option value="all">全部状态</option>
+          <option value="pending">⏳ 待处理</option>
+          <option value="done">✅ 已处理</option>
+          <option value="ignored">忽略</option>
+        </select>
+        <input class="inp search-col" id="inpFbSearch" type="text" placeholder="搜索反馈内容 / 账号 / 联系方式" />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>类型</th><th>内容</th><th>提交者 / 联系</th><th>状态</th><th>时间</th><th>操作</th></tr></thead>
+          <tbody id="fbTbody"></tbody>
+        </table>
+      </div>
+      <div class="m-cards" id="fbCards"></div>
+      <div class="pager" id="fbPager"></div>
     </div>
   </div>
 </div>

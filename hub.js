@@ -495,6 +495,63 @@ if (inp) inp.value = "";
 await bootstrapCloudSession();
 });
 }
+let fbCategory = "subject";
+let fbGrade = "大一";
+const FB_PLACEHOLDERS = {
+subject: "写下你想加的科目名称、题型需求（如：选择题/大题导图/往年真题）或其他说明...",
+bug: "请说明是哪一科第几题有误，或者遇到了什么页面显示/操作问题...",
+idea: "说说你希望增加或优化的功能，任何想法都欢迎！"
+};
+document.querySelectorAll("[data-fb-cat]").forEach(btn => {
+btn.addEventListener("click", () => {
+fbCategory = btn.dataset.fbCat;
+document.querySelectorAll("[data-fb-cat]").forEach(b => b.classList.toggle("active", b === btn));
+const gRow = document.getElementById("fbGradeRow");
+if (gRow) gRow.style.display = fbCategory === "subject" ? "flex" : "none";
+const ta = document.getElementById("inpFbContent");
+if (ta) ta.placeholder = FB_PLACEHOLDERS[fbCategory] || FB_PLACEHOLDERS.subject;
+});
+});
+document.querySelectorAll("[data-fb-grade]").forEach(btn => {
+btn.addEventListener("click", () => {
+fbGrade = btn.dataset.fbGrade;
+document.querySelectorAll("[data-fb-grade]").forEach(b => b.classList.toggle("active", b === btn));
+});
+});
+const fbTa = document.getElementById("inpFbContent");
+const fbCnt = document.getElementById("fbCharCount");
+if (fbTa && fbCnt) {
+fbTa.addEventListener("input", () => { fbCnt.textContent = `${fbTa.value.length} / 500`; });
+}
+const fbBtn = document.getElementById("btnSubmitFeedback");
+if (fbBtn) {
+fbBtn.addEventListener("click", async () => {
+const ta = document.getElementById("inpFbContent");
+const ct = document.getElementById("inpFbContact");
+const msg = document.getElementById("fbFormMsg");
+const content = (ta ? ta.value : "").trim();
+const contact = (ct ? ct.value : "").trim();
+msg.className = "form-msg";
+if (content.length < 2) { msg.textContent = "请至少输入 2 个字的具体内容再提交"; msg.className = "form-msg err"; return; }
+fbBtn.disabled = true;
+fbBtn.textContent = "提交中...";
+const r = await rpcCall("api_submit_feedback", {
+p_category: fbCategory,
+p_content: content,
+p_grade: fbCategory === "subject" ? fbGrade : "",
+p_contact: contact,
+p_token: (authState && authState.token) ? authState.token : null,
+p_device_id: typeof getOrCreateDeviceId === "function" ? getOrCreateDeviceId() : ""
+});
+fbBtn.disabled = false;
+fbBtn.textContent = "📨 提交反馈";
+if (!r.ok) { msg.textContent = r.error || "提交失败，请稍后重试"; msg.className = "form-msg err"; return; }
+msg.textContent = "✅ 感谢你的反馈！作者已收到，会尽快查看并安排更新。";
+msg.className = "form-msg ok";
+if (ta) ta.value = "";
+if (fbCnt) fbCnt.textContent = "0 / 500";
+});
+}
 if (!document.body.dataset.view) {
 document.body.dataset.view = document.body.classList.contains("view-home") ? "home" : "practice";
 }
