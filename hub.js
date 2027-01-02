@@ -109,7 +109,7 @@ const UNLOCK_MODULES = [
 let activeGrade = "freshman";
 let wrongFilter = "all";
 let prevMainView = "home";
-let practiceOrigin = "subjects";
+let practiceOrigin = "subjects"; // "home" | "subjects" | "wrong" | "mine"
 function getViewEl(v) {
 if (v === "home") return document.getElementById("homeView");
 if (v === "subjects") return document.getElementById("subjectsView");
@@ -208,13 +208,26 @@ doApply();
 doApply();
 }
 }
+function getCourseUnlockRank(item) {
+if (item.dev) return 3;
+const mods = item.modules || [];
+const cnt = mods.filter(m => authState && authState.unlocks && authState.unlocks[m]).length;
+if (mods.length > 0 && cnt === mods.length) return 0;
+if (cnt > 0) return 1;
+return 2;
+}
+function sortCoursesByUnlock(arr) {
+return (arr || []).map((it, idx) => ({ it, idx }))
+.sort((a, b) => getCourseUnlockRank(a.it) - getCourseUnlockRank(b.it) || a.idx - b.idx)
+.map(x => x.it);
+}
 function renderSubjectsView() {
 document.querySelectorAll(".grade-tab[data-grade]").forEach(btn => {
 btn.classList.toggle("active", btn.dataset.grade === activeGrade);
 });
 const grid = document.getElementById("subjectsGrid");
 if (!grid) return;
-const list = GRADE_CATALOG[activeGrade] || [];
+const list = sortCoursesByUnlock(GRADE_CATALOG[activeGrade] || []);
 grid.innerHTML = list.map(item => {
 if (item.dev) {
 return `<div class="subj-card is-dev">
@@ -423,9 +436,10 @@ gradeMeta.forEach(g => {
 if (!c.dev) allLive.push(Object.assign({ gradeLabel: g.label, gradeCls: g.cls }, c));
 });
 });
+const sortedLive = sortCoursesByUnlock(allLive);
 const titleEl = document.getElementById("homeShelfTitle");
-if (titleEl) titleEl.textContent = `📚 ${allLive.length} 门学科已上线 · 左右滑动直达`;
-rail.innerHTML = allLive.map(c => {
+if (titleEl) titleEl.textContent = `📚 ${sortedLive.length} 门学科已上线 · 左右滑动直达`;
+rail.innerHTML = sortedLive.map(c => {
 const unlockedCnt = (c.modules || []).filter(m => authState && authState.unlocks && authState.unlocks[m]).length;
 const allOk = c.modules && c.modules.length && unlockedCnt === c.modules.length;
 const anyOk = unlockedCnt > 0;
