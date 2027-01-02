@@ -183,7 +183,16 @@ updatePracticeHeaderNav();
 updateGlobalNavUI();
 if (typeof updateThemeColor === "function") updateThemeColor();
 if (typeof syncHeaderHeight === "function" && nextView === "practice") syncHeaderHeight();
+if (!opts.preserveScroll) {
+window._pendingRestoreScrollY = 0;
 window.scrollTo({ top: 0, behavior: "instant" });
+}
+if (typeof saveSessionView === "function") {
+const payload = { view: nextView, activeGrade, wrongFilter, practiceOrigin, prevMainView };
+if (opts.preserveScroll) payload.preserveScroll = true;
+else payload.scrollY = 0;
+saveSessionView(payload);
+}
 if (!opts.instant && typeof playStageAnim === "function") {
 const targetEl = getViewEl(nextView);
 if (targetEl) {
@@ -508,12 +517,14 @@ if (cur !== "home") switchView(prevMainView && prevMainView !== cur ? prevMainVi
 document.querySelectorAll(".grade-tab[data-grade]").forEach(btn => {
 btn.addEventListener("click", () => {
 activeGrade = btn.dataset.grade;
+if (typeof saveSessionView === "function") saveSessionView({ activeGrade });
 renderSubjectsView();
 });
 });
 document.querySelectorAll(".wrong-flt-btn[data-wrong-flt]").forEach(btn => {
 btn.addEventListener("click", () => {
 wrongFilter = btn.dataset.wrongFlt;
+if (typeof saveSessionView === "function") saveSessionView({ wrongFilter });
 renderWrongHubView();
 });
 });
@@ -697,15 +708,32 @@ btns.push(`<button class="wrong-flt-btn ${wrongFilter === m.course_id ? "active"
 btns.push(`<button class="wrong-flt-btn ${wrongFilter === "has_wrong" ? "active" : ""}" type="button" data-wrong-flt="has_wrong">仅看待复习</button>`);
 fltBar.innerHTML = btns.join("");
 fltBar.querySelectorAll(".wrong-flt-btn[data-wrong-flt]").forEach(btn => {
-btn.addEventListener("click", () => { wrongFilter = btn.dataset.wrongFlt; renderWrongHubView(); });
+btn.addEventListener("click", () => {
+wrongFilter = btn.dataset.wrongFlt;
+if (typeof saveSessionView === "function") saveSessionView({ wrongFilter });
+renderWrongHubView();
+});
 });
 }
 const livePill = document.querySelector(".home-live-pill span:last-child");
 if (livePill && sumTotal > 0) livePill.textContent = `${sumTotal}+ 题与导图已收录 · 覆盖 ${Object.keys(courseMap).length} 门学科 · 持续更新中`;
 renderHubViews();
 };
-if (!document.body.dataset.view) {
-document.body.dataset.view = document.body.classList.contains("view-home") ? "home" : "practice";
+const VALID_VIEWS = ["home", "subjects", "wrong", "mine", "practice"];
+const hasExplicitHash = Boolean(location.hash && location.hash.length > 1);
+const restored = (!hasExplicitHash && typeof readSessionView === "function") ? readSessionView() : null;
+if (restored) {
+if (restored.activeGrade && GRADE_CATALOG[restored.activeGrade]) activeGrade = restored.activeGrade;
+if (restored.wrongFilter && typeof restored.wrongFilter === "string") wrongFilter = restored.wrongFilter;
+if (restored.practiceOrigin && typeof restored.practiceOrigin === "string") practiceOrigin = restored.practiceOrigin;
+if (restored.prevMainView && VALID_VIEWS.includes(restored.prevMainView)) prevMainView = restored.prevMainView;
 }
-renderHubViews();
+const initView = (restored && VALID_VIEWS.includes(restored.view))
+? restored.view
+: (document.body.dataset.view || (document.body.classList.contains("view-home") ? "home" : "practice"));
+switchView(initView, { instant: true, preserveScroll: true });
+renderHomeSubjectsRail();
+if (initView !== "practice" || !authState || !authState.token || (window.LOADED_FULL_MODULES && window.LOADED_FULL_MODULES[state.subject])) {
+if (typeof flushPendingScrollRestore === "function") flushPendingScrollRestore();
+}
 })();

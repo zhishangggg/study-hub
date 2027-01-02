@@ -32,10 +32,12 @@ body:not([data-view="practice"]) .mobile-drawer-backdrop {
   display: none !important;
 }
 
+/* Override home.css rule that hid #homeView on non-home, let data-view govern */
 body[data-view="home"] #homeView {
   display: flex !important;
 }
 
+/* Shared Floating Frosted Pill Navbar (Reference Image 1) */
 .gnav-wrap {
   position: fixed;
   top: calc(14px + env(safe-area-inset-top, 0px));
@@ -165,10 +167,14 @@ body[data-view="home"] .gnav-back {
   display: inline-block;
 }
 
+/* Give home-view clean top breathing room for fixed global pill */
 .home-view {
   padding-top: calc(82px + env(safe-area-inset-top, 0px)) !important;
 }
 
+/* =========================================================================
+   SHARED SUBPAGE SHELL (Subjects, Wrong Hub, Mine)
+   ========================================================================= */
 .hub-page {
   min-height: 100vh;
   min-height: 100dvh;
@@ -184,6 +190,9 @@ body[data-view="home"] .gnav-back {
   margin: 0 auto;
 }
 
+/* =========================================================================
+   SUBJECTS PAGE (Reference Image 2: Grade Tabs + Subject Cards)
+   ========================================================================= */
 .subj-header {
   text-align: center;
   margin-bottom: 24px;
@@ -380,9 +389,14 @@ body[data-view="home"] .gnav-back {
   gap: 5px;
   transition: background 0.16s, transform 0.14s;
 }
-.subj-btn-enter:hover { background: #27272a; }
-.subj-btn-enter:active { transform: scale(0.96); }
+.subj-btn-enter:hover {
+  background: #27272a;
+}
+.subj-btn-enter:active {
+  transform: scale(0.96);
+}
 
+/* Upcoming / Dev card matching Image 2's striped warm card */
 .subj-card.is-dev {
   cursor: default;
   background-color: #fdfaf0;
@@ -410,6 +424,9 @@ body[data-view="home"] .gnav-back {
   cursor: not-allowed;
 }
 
+/* =========================================================================
+   WRONG-BOOK HUB PAGE (Reference Image 3: Filter Pills + Module Cards)
+   ========================================================================= */
 .wrong-top {
   display: flex;
   align-items: center;
@@ -458,8 +475,15 @@ body[data-view="home"] .gnav-back {
   cursor: pointer;
   transition: background 0.16s, color 0.16s;
 }
-.wrong-flt-btn:hover { background: rgba(15, 23, 42, 0.06); color: #0f172a; }
-.wrong-flt-btn.active { background: #18181b; color: #ffffff; font-weight: 700; }
+.wrong-flt-btn:hover {
+  background: rgba(15, 23, 42, 0.06);
+  color: #0f172a;
+}
+.wrong-flt-btn.active {
+  background: #18181b;
+  color: #ffffff;
+  font-weight: 700;
+}
 
 .wrong-grid {
   display: grid;
@@ -509,7 +533,12 @@ body[data-view="home"] .gnav-back {
   font-size: 18px;
   flex-shrink: 0;
 }
-.wrong-mod-name { font-size: 16px; font-weight: 800; color: #18181b; line-height: 1.25; }
+.wrong-mod-name {
+  font-size: 16px;
+  font-weight: 800;
+  color: #18181b;
+  line-height: 1.25;
+}
 .wrong-mod-tag {
   font-size: 11px;
   font-weight: 700;
@@ -520,8 +549,16 @@ body[data-view="home"] .gnav-back {
   white-space: nowrap;
   flex-shrink: 0;
 }
-.wrong-mod-tag.essay { background: #fdecef; color: #9f1239; }
-.wrong-mod-desc { margin: 0 0 16px; font-size: 13px; color: #64748b; line-height: 1.5; }
+.wrong-mod-tag.essay {
+  background: #fdecef;
+  color: #9f1239;
+}
+.wrong-mod-desc {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.5;
+}
 .wrong-mod-foot {
   display: flex;
   align-items: flex-end;
@@ -530,16 +567,51 @@ body[data-view="home"] .gnav-back {
   padding-top: 12px;
   border-top: 1px solid #f1f5f9;
 }
-.wrong-metrics { display: flex; align-items: center; gap: 16px; }
-.wrong-metric-box { display: flex; flex-direction: column; gap: 2px; }
-.wrong-metric-lbl { font-size: 11.5px; color: #94a3b8; font-weight: 600; }
-.wrong-metric-val { font-size: 18px; font-weight: 800; color: #18181b; line-height: 1.1; }
+.wrong-metrics {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.wrong-metric-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.wrong-metric-lbl {
+  font-size: 11.5px;
+  color: #94a3b8;
+  font-weight: 600;
+}
+.wrong-metric-val {
+  font-size: 18px;
+  font-weight: 800;
+  color: #18181b;
+  line-height: 1.1;
+}
 .wrong-metric-val.ok { color: #16a34a; }
 .wrong-metric-val.bad { color: #dc2626; }
-.wrong-metric-sep { width: 1px; height: 28px; background: #e2e8f0; }
-.wrong-go { font-size: 12.5px; font-weight: 700; color: #334155; white-space: nowrap; }
+.wrong-metric-sep {
+  width: 1px;
+  height: 28px;
+  background: #e2e8f0;
+}
+.wrong-go {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+  white-space: nowrap;
+}
 
-.mine-inner { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+/* =========================================================================
+   MINE PAGE (Personal Center: Account, 6 Unlocks, Redeem, Devices, Donate)
+   ========================================================================= */
+.mine-inner {
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
 .mine-card {
   background: #ffffff;
   border: 1px solid rgba(15, 23, 42, 0.07);
@@ -547,8 +619,18 @@ body[data-view="home"] .gnav-back {
   padding: 20px 22px;
   box-shadow: 0 6px 24px rgba(15, 23, 42, 0.045);
 }
-.mine-profile { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-.mine-user-left { display: flex; align-items: center; gap: 14px; }
+.mine-profile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.mine-user-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
 .mine-avatar {
   width: 52px;
   height: 52px;
@@ -562,8 +644,16 @@ body[data-view="home"] .gnav-back {
   justify-content: center;
   flex-shrink: 0;
 }
-.mine-name { font-size: 18px; font-weight: 800; color: #0f172a; }
-.mine-sub { font-size: 13px; color: #64748b; margin-top: 2px; }
+.mine-name {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+}
+.mine-sub {
+  font-size: 13px;
+  color: #64748b;
+  margin-top: 2px;
+}
 .mine-sec-title {
   margin: 0 0 12px;
   font-size: 15px;
@@ -574,7 +664,11 @@ body[data-view="home"] .gnav-back {
   justify-content: space-between;
   gap: 8px;
 }
-.mine-unlock-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mine-unlock-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
 .mine-unlock-item {
   border: 1px solid #e2e8f0;
   background: #f8fafc;
@@ -586,13 +680,35 @@ body[data-view="home"] .gnav-back {
   cursor: pointer;
   transition: transform 0.14s, border-color 0.16s;
 }
-.mine-unlock-item:hover { transform: translateY(-1px); border-color: #94a3b8; }
-.mine-unlock-item.on { background: #f0fdf4; border-color: #86efac; }
-.mine-unlock-name { font-size: 13px; font-weight: 700; color: #0f172a; }
-.mine-unlock-st { font-size: 11.5px; font-weight: 700; color: #64748b; }
-.mine-unlock-item.on .mine-unlock-st { color: #15803d; }
-.mine-redeem-row { display: flex; gap: 8px; }
-.mine-redeem-row input { flex: 1; min-width: 0; }
+.mine-unlock-item:hover {
+  transform: translateY(-1px);
+  border-color: #94a3b8;
+}
+.mine-unlock-item.on {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+.mine-unlock-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+.mine-unlock-st {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #64748b;
+}
+.mine-unlock-item.on .mine-unlock-st {
+  color: #15803d;
+}
+.mine-redeem-row {
+  display: flex;
+  gap: 8px;
+}
+.mine-redeem-row input {
+  flex: 1;
+  min-width: 0;
+}
 .mine-fb-cats {
   display: flex;
   flex-wrap: wrap;
@@ -687,7 +803,16 @@ body[data-view="home"] .gnav-back {
   border: 1px solid rgba(244, 63, 94, 0.18);
 }
 
-.practice-nav-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: nowrap; }
+/* =========================================================================
+   SLIMMED PRACTICE HEADER (Removed Redundant Top-Level Clutter)
+   ========================================================================= */
+.practice-nav-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
 .practice-course-badge {
   display: inline-flex;
   align-items: center;
@@ -712,28 +837,83 @@ body[data-view="home"] .gnav-back {
   white-space: nowrap;
   transition: background 0.15s, color 0.15s;
 }
-.practice-mini-link:hover { background: rgba(255, 255, 255, 0.15); color: #ffffff; }
+.practice-mini-link:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+}
 
+/* =========================================================================
+   RESPONSIVE MOBILE POLISH (<= 768px)
+   ========================================================================= */
 @media (max-width: 900px) {
-  .subj-grid, .wrong-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .subj-grid,
+  .wrong-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 768px) {
-  .gnav-wrap { top: calc(10px + env(safe-area-inset-top, 0px)); padding: 0 10px; }
-  .gnav-pill { padding: 4px 6px; gap: 1px; }
-  .gnav-back { width: 28px; height: 28px; }
-  .gnav-tab { font-size: 13.5px; padding: 7px 12px; }
-  .gnav-sep, .gnav-tip-btn { display: none; }
-  .home-view { padding-top: calc(68px + env(safe-area-inset-top, 0px)) !important; }
-  .hub-page { padding: calc(68px + env(safe-area-inset-top, 0px)) 14px calc(36px + env(safe-area-inset-bottom, 0px)); }
-  .subj-header { margin-bottom: 18px; }
-  .subj-header h1 { font-size: 24px; }
-  .grade-tabs { gap: 6px; margin-bottom: 20px; }
-  .grade-tab { padding: 8px 18px; font-size: 14px; }
-  .subj-grid, .wrong-grid { grid-template-columns: 1fr; gap: 13px; }
-  .subj-card, .wrong-mod-card { padding: 17px 16px 15px; min-height: 0; }
-  .mine-card { padding: 16px; }
-  .mine-unlock-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .practice-mini-link { display: none; }
-  .practice-course-badge { font-size: 13px; padding: 4px 9px; }
+  .gnav-wrap {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    padding: 0 10px;
+  }
+  .gnav-pill {
+    padding: 4px 6px;
+    gap: 1px;
+  }
+  .gnav-back {
+    width: 28px;
+    height: 28px;
+  }
+  .gnav-tab {
+    font-size: 13.5px;
+    padding: 7px 12px;
+  }
+  .gnav-sep,
+  .gnav-tip-btn {
+    display: none;
+  }
+  .home-view {
+    padding-top: calc(68px + env(safe-area-inset-top, 0px)) !important;
+  }
+  .hub-page {
+    padding: calc(68px + env(safe-area-inset-top, 0px)) 14px calc(36px + env(safe-area-inset-bottom, 0px));
+  }
+  .subj-header {
+    margin-bottom: 18px;
+  }
+  .subj-header h1 {
+    font-size: 24px;
+  }
+  .grade-tabs {
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+  .grade-tab {
+    padding: 8px 18px;
+    font-size: 14px;
+  }
+  .subj-grid,
+  .wrong-grid {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+  .subj-card,
+  .wrong-mod-card {
+    padding: 17px 16px 15px;
+    min-height: 0;
+  }
+  .mine-card {
+    padding: 16px;
+  }
+  .mine-unlock-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .practice-mini-link {
+    display: none;
+  }
+  .practice-course-badge {
+    font-size: 13px;
+    padding: 4px 9px;
+  }
 }

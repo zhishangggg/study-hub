@@ -1,9 +1,16 @@
 function renderAll() {
 renderSubjectChrome();
-if (document.body.classList.contains("view-home")) {
-document.title = "期末速成 · Study Hub — 高校期末刷题与思维导图平台";
-} else {
+const curView = document.body.dataset.view || (document.body.classList.contains("view-home") ? "home" : "practice");
+if (curView === "subjects") {
+document.title = "选择科目 · 期末速成 Study Hub";
+} else if (curView === "wrong") {
+document.title = "错题本汇总 · 期末速成 Study Hub";
+} else if (curView === "mine") {
+document.title = "我的账号 · 期末速成 Study Hub";
+} else if (curView === "practice") {
 document.title = `${SUBJECTS[state.subject].shortName} · 期末速成 Study Hub`;
+} else {
+document.title = "期末速成 · Study Hub — 高校期末刷题与思维导图平台";
 }
 document.querySelectorAll("#quizModeTabs .mode-btn").forEach(b => {
 b.classList.toggle("active", b.dataset.mode === state.mode);
@@ -38,7 +45,9 @@ state.scope = target.scope || "all";
 state.examSubmitted = false;
 state.wrongViewKeep = {};
 state.focusedUid = null;
+window._pendingRestoreScrollY = 0;
 savePrefs();
+if (typeof saveSessionView === "function") saveSessionView({ scrollY: 0 });
 renderAll();
 triggerContentSwap();
 window.scrollTo({ top: 0, behavior: "smooth" });
@@ -48,6 +57,7 @@ document.querySelectorAll("#quizModeTabs .mode-btn").forEach(btn => {
 btn.addEventListener("click", () => {
 state.mode = btn.dataset.mode;
 state.examSubmitted = false;
+if (typeof saveSessionView === "function") saveSessionView();
 renderAll();
 triggerContentSwap();
 });
@@ -58,6 +68,7 @@ state.essayMode = btn.dataset.essayMode;
 state.essayCollapsed = {};
 state.essayClozeOpen = {};
 savePrefs();
+if (typeof saveSessionView === "function") saveSessionView();
 renderAll();
 triggerContentSwap();
 });
@@ -91,6 +102,7 @@ state.revealedCalc[q.uid] = true;
 });
 state.examSubmitted = true;
 saveState();
+if (typeof saveSessionView === "function") saveSessionView({ scrollY: 0 });
 renderAll();
 window.scrollTo({ top: 0, behavior: "smooth" });
 });
@@ -103,6 +115,7 @@ delete state.revealedCalc[q.uid];
 });
 state.examSubmitted = false;
 saveState();
+if (typeof saveSessionView === "function") saveSessionView();
 renderAll();
 });
 document.getElementById("btnResetScope").addEventListener("click", () => {
@@ -141,6 +154,7 @@ window.print();
 });
 function setFocusedQuestion(uid, shouldScroll) {
 state.focusedUid = uid;
+if (typeof saveSessionView === "function") saveSessionView();
 document.querySelectorAll(".q-card").forEach(el => {
 el.classList.toggle("focused", el.dataset.uid === uid);
 });
@@ -160,12 +174,14 @@ delete state.revealedCalc[q.uid];
 state.mode = "practice";
 state.examSubmitted = false;
 saveState();
+if (typeof saveSessionView === "function") saveSessionView({ scrollY: 0 });
 renderAll();
 window.scrollTo({ top: 0, behavior: "smooth" });
 });
 document.getElementById("btnStudyWrongList").addEventListener("click", () => {
 state.mode = (state.mode === "study") ? "practice" : "study";
 state.examSubmitted = false;
+if (typeof saveSessionView === "function") saveSessionView();
 renderAll();
 });
 document.getElementById("btnRefreshWrongList").addEventListener("click", () => {
@@ -175,6 +191,7 @@ renderAll();
 document.getElementById("btnBackToPractice").addEventListener("click", () => {
 state.mode = "practice";
 state.examSubmitted = false;
+if (typeof saveSessionView === "function") saveSessionView();
 renderAll();
 });
 function selectOption(uid, chosen) {
@@ -358,6 +375,8 @@ authState.devices = [];
 saveAuthLocal();
 if (typeof clearAllCachedBanks === "function") clearAllCachedBanks();
 applyUnlocksAndBanks({}, {}, {});
+if (typeof validateCurrentScope === "function" && validateCurrentScope()) renderAll();
+if (typeof saveSessionView === "function") saveSessionView({ scrollY: 0 });
 setSyncBadge("", "试刷模式");
 updateAuthUI();
 });
@@ -559,7 +578,22 @@ const isMobile = window.innerWidth <= 900;
 document.documentElement.style.setProperty("--header-h", h + "px");
 document.documentElement.style.setProperty("--visible-header-h", (isMobile && mobileHeaderHidden) ? "0px" : h + "px");
 }
+let sessionScrollSaveTimer = null;
+function scheduleSessionScrollSave() {
+if (typeof saveSessionView !== "function") return;
+clearTimeout(sessionScrollSaveTimer);
+sessionScrollSaveTimer = setTimeout(() => {
+if (!window._pendingRestoreScrollY) saveSessionView();
+}, 250);
+}
+["wheel", "touchstart"].forEach(ev => {
+window.addEventListener(ev, () => { window._pendingRestoreScrollY = 0; }, { passive: true });
+});
+window.addEventListener("pagehide", () => {
+if (typeof saveSessionView === "function" && !window._pendingRestoreScrollY) saveSessionView();
+});
 window.addEventListener("scroll", () => {
+scheduleSessionScrollSave();
 if (window.innerWidth > 900) {
 if (mobileHeaderHidden) setMobileHeaderHidden(false);
 return;
@@ -630,9 +664,9 @@ updateAuthUI();
 renderAll();
 const initHash = (location.hash || "").replace(/^#/, "");
 if (initHash === "practice" || SUBJECTS[initHash]) {
+document.body.dataset.view = "practice";
 enterPractice(initHash === "practice" ? state.subject : initHash, "all", true);
 } else {
-document.title = "期末速成 · Study Hub — 高校期末刷题与思维导图平台";
 updateThemeColor();
 }
 syncHeaderHeight();
@@ -640,10 +674,17 @@ if (isSupabaseConfigured()) {
 bootstrapCloudSession();
 syncTimer = setInterval(() => pullRemoteState(false), 5000);
 document.addEventListener("visibilitychange", () => {
-if (!document.hidden) pullRemoteState(false);
+if (document.hidden) {
+if (typeof saveSessionView === "function" && !window._pendingRestoreScrollY) saveSessionView();
+} else {
+pullRemoteState(false);
+}
 });
 window.addEventListener("focus", () => pullRemoteState(false));
 window.addEventListener("online", () => pullRemoteState(false));
 } else {
 setSyncBadge("", "待配置云端");
+document.addEventListener("visibilitychange", () => {
+if (document.hidden && typeof saveSessionView === "function" && !window._pendingRestoreScrollY) saveSessionView();
+});
 }

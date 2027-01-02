@@ -58,6 +58,11 @@ QUESTION_MAP[uid] = item;
 rebuildQuestionIndex();
 const STORAGE_KEY = "jinxiandaishi_8ch_practice_v2";
 const PREF_KEY = "dual_subject_practice_pref_v1";
+const SESSION_VIEW_KEY = "study_hub_session_view_v1";
+window._hubSessionExtras = {};
+window._pendingRestoreScrollY = 0;
+window._pendingSessionSubject = "";
+window._pendingSessionScope = "";
 function buildDefaultWrongSet() {
 return {};
 }
@@ -172,6 +177,14 @@ cssRules += `body[data-subject="${k}"]{--primary:${m.theme_color};--primary-hove
 let stEl = document.getElementById("dynamicSubjectThemes");
 if (!stEl) { stEl = document.createElement("style"); stEl.id = "dynamicSubjectThemes"; document.head.appendChild(stEl); }
 stEl.textContent = cssRules;
+if (window._pendingSessionSubject && SUBJECTS[window._pendingSessionSubject]) {
+state.subject = window._pendingSessionSubject;
+window._pendingSessionSubject = "";
+if (window._pendingSessionScope) {
+state.scope = window._pendingSessionScope;
+window._pendingSessionScope = "";
+}
+}
 if (typeof applyDynamicCatalogToCourses === "function") applyDynamicCatalogToCourses(modules);
 if (typeof applyDynamicCatalogToHub === "function") applyDynamicCatalogToHub(modules);
 rebuildQuestionIndex();
@@ -202,6 +215,7 @@ window.LOADED_FULL_MODULES[mod] = Number(cached.v || expectedVer || 1);
 rebuildQuestionIndex();
 if (mod === "history" && Object.keys(state.wrongSet).length === 0 && Object.keys(state.answers).length === 0) state.wrongSet = buildDefaultWrongSet();
 renderAll();
+if (mod === state.subject && typeof flushPendingScrollRestore === "function") flushPendingScrollRestore();
 return true;
 }
 if (pendingBankLoads[mod]) return pendingBankLoads[mod];
@@ -218,6 +232,7 @@ rebuildQuestionIndex();
 if (mod === "history" && Object.keys(state.wrongSet).length === 0 && Object.keys(state.answers).length === 0) state.wrongSet = buildDefaultWrongSet();
 setSyncBadge("online", "云端已同步");
 renderAll();
+if (mod === state.subject && typeof flushPendingScrollRestore === "function") flushPendingScrollRestore();
 return true;
 }
 } catch (e) {}
@@ -308,6 +323,87 @@ calcDrafts: state.calcDrafts
 }));
 } catch (e) {}
 }
+function readSessionView() {
+try {
+const raw = sessionStorage.getItem(SESSION_VIEW_KEY);
+if (!raw) return null;
+const obj = JSON.parse(raw);
+return (obj && typeof obj === "object") ? obj : null;
+} catch (e) { return null; }
+}
+function saveSessionView(extra) {
+try {
+const prev = readSessionView() || {};
+const ex = Object.assign({}, window._hubSessionExtras || {}, extra || {});
+if (ex.activeGrade) window._hubSessionExtras.activeGrade = ex.activeGrade;
+if (ex.wrongFilter) window._hubSessionExtras.wrongFilter = ex.wrongFilter;
+if (ex.practiceOrigin) window._hubSessionExtras.practiceOrigin = ex.practiceOrigin;
+if (ex.prevMainView) window._hubSessionExtras.prevMainView = ex.prevMainView;
+const view = ex.view || document.body.dataset.view || "home";
+const scrollY = ex.preserveScroll
+? Math.max(0, Math.round(Number(prev.scrollY || 0)))
+: (typeof ex.scrollY === "number")
+? Math.max(0, Math.round(ex.scrollY))
+: Math.max(0, Math.round(window.scrollY || 0));
+const payload = {
+view,
+subject: state.subject,
+scope: state.scope,
+mode: state.mode,
+essayMode: state.essayMode,
+examSubmitted: Boolean(state.examSubmitted),
+focusedUid: state.focusedUid || null,
+activeGrade: window._hubSessionExtras.activeGrade || prev.activeGrade || "freshman",
+wrongFilter: window._hubSessionExtras.wrongFilter || prev.wrongFilter || "all",
+practiceOrigin: window._hubSessionExtras.practiceOrigin || prev.practiceOrigin || "subjects",
+prevMainView: window._hubSessionExtras.prevMainView || prev.prevMainView || "home",
+scrollY
+};
+sessionStorage.setItem(SESSION_VIEW_KEY, JSON.stringify(payload));
+} catch (e) {}
+}
+function flushPendingScrollRestore() {
+const y = Number(window._pendingRestoreScrollY || 0);
+if (!(y > 0)) return;
+window._pendingRestoreScrollY = 0;
+requestAnimationFrame(() => {
+requestAnimationFrame(() => {
+window.scrollTo(0, y);
+});
+});
+}
+function validateCurrentScope() {
+const subj = SUBJECTS[state.subject];
+if (!subj) return false;
+const sc = state.scope || "all";
+if (sc === "all" || sc === "wrong") return false;
+if (sc.startsWith("ch")) {
+const cid = parseInt(sc.slice(2), 10);
+const exists = Array.isArray(subj.chapters) && subj.chapters.some(c => c.id === cid);
+if (!exists) {
+state.scope = "all";
+return true;
+}
+return false;
+}
+const isEssay = isEssaySubject(state.subject);
+let valid = false;
+if (isEssay) valid = (sc === "mastered" || sc === "unmastered");
+else if (state.subject === "history") valid = (sc === "orig_wrong");
+else if (state.subject === "daofa") valid = (sc === "mcq_only" || sc === "multi_only" || sc === "tf_only");
+else if (state.subject === "econ") valid = (sc === "mcq_only" || sc === "calc_only");
+else if (state.subject === "econ_exam") valid = false;
+else valid = (sc === "mcq_only" || sc === "multi_only" || sc === "tf_only" || sc === "calc_only");
+if (!valid) {
+state.scope = "all";
+return true;
+}
+return false;
+}
+window.readSessionView = readSessionView;
+window.saveSessionView = saveSessionView;
+window.flushPendingScrollRestore = flushPendingScrollRestore;
+window.validateCurrentScope = validateCurrentScope;
 function loadAuthLocal() {
 try {
 const raw = localStorage.getItem(AUTH_KEY);
@@ -315,21 +411,102 @@ if (raw) {
 const a = JSON.parse(raw);
 authState.token = a.token || "";
 authState.username = a.username || "";
+if (authState.token && a.unlocks && typeof a.unlocks === "object") {
+Object.keys(a.unlocks).forEach(k => {
+if (a.unlocks[k]) authState.unlocks[k] = true;
+});
+}
 }
 } catch (e) {}
 }
 function saveAuthLocal() {
 try {
 if (authState.token) {
-localStorage.setItem(AUTH_KEY, JSON.stringify({ token: authState.token, username: authState.username }));
+localStorage.setItem(AUTH_KEY, JSON.stringify({
+token: authState.token,
+username: authState.username,
+unlocks: authState.unlocks
+}));
 } else {
 localStorage.removeItem(AUTH_KEY);
 }
 } catch (e) {}
 }
+function hydrateCachedBanksOptimistically() {
+if (!authState.token) return;
+let changed = false;
+const keys = new Set(Object.keys(PREVIEW_SUBJECTS).concat(Object.keys(authState.unlocks || {})).concat([state.subject]));
+keys.forEach(m => {
+if (!m) return;
+const cached = readCachedBank(m, 0);
+if (cached && cached.data && (authState.unlocks[m] || m === state.subject)) {
+SUBJECTS[m] = cached.data;
+authState.unlocks[m] = true;
+window.LOADED_FULL_MODULES[m] = Number(cached.v || 1);
+changed = true;
+}
+});
+if (changed) rebuildQuestionIndex();
+}
 function loadState() {
+try {
+const cachedCat = localStorage.getItem(CATALOG_CACHE_KEY);
+if (cachedCat) {
+const arr = JSON.parse(cachedCat);
+if (Array.isArray(arr) && arr.length) {
+window.DYNAMIC_CATALOG = arr;
+window.DYNAMIC_CATALOG_MAP = {};
+arr.forEach(m => {
+const k = m.module_key;
+if (!k) return;
+window.DYNAMIC_CATALOG_MAP[k] = m;
+if (!(k in authState.unlocks)) authState.unlocks[k] = false;
+if (!QUESTIONS_BY_SUBJECT[k]) QUESTIONS_BY_SUBJECT[k] = [];
+if (!state.shuffleOrders[k]) state.shuffleOrders[k] = [];
+if (!PREVIEW_SUBJECTS[k]) {
+PREVIEW_SUBJECTS[k] = (m.preview_payload && m.preview_payload.chapters) ? m.preview_payload : {
+shortName: m.module_short || k,
+title: m.course_title || m.module_label || k,
+subtitle: `${m.total_count || 0} 题 · 登录后核销 ${m.code_prefix}- 兑换码解锁完整题库`,
+printTitle: m.course_title || m.module_short || k,
+totalCount: m.total_count || 0,
+chapters: []
+};
+}
+if (!SUBJECTS[k]) SUBJECTS[k] = JSON.parse(JSON.stringify(PREVIEW_SUBJECTS[k]));
+});
+rebuildQuestionIndex();
+}
+}
+} catch (e) {}
 loadPrefs();
 loadAuthLocal();
+const hasExplicitHash = Boolean(location.hash && location.hash.length > 1);
+const sv = hasExplicitHash ? null : readSessionView();
+if (sv) {
+if (sv.subject && typeof sv.subject === "string") {
+if (SUBJECTS[sv.subject]) state.subject = sv.subject;
+else window._pendingSessionSubject = sv.subject;
+}
+if (sv.scope && typeof sv.scope === "string") {
+state.scope = sv.scope;
+if (window._pendingSessionSubject) window._pendingSessionScope = sv.scope;
+}
+if (sv.mode === "practice" || sv.mode === "study" || sv.mode === "exam") {
+state.mode = sv.mode;
+state.examSubmitted = Boolean(sv.examSubmitted);
+}
+if (sv.essayMode === "map" || sv.essayMode === "skeleton" || sv.essayMode === "cloze") {
+state.essayMode = sv.essayMode;
+}
+if (sv.focusedUid && typeof sv.focusedUid === "string") {
+state.focusedUid = sv.focusedUid;
+}
+if (typeof sv.scrollY === "number" && sv.scrollY > 0) {
+window._pendingRestoreScrollY = sv.scrollY;
+}
+}
+hydrateCachedBanksOptimistically();
 try {
 const raw = localStorage.getItem(STORAGE_KEY);
 if (raw) {
@@ -386,6 +563,7 @@ if (PREVIEW_SUBJECTS[m]) SUBJECTS[m] = JSON.parse(JSON.stringify(PREVIEW_SUBJECT
 }
 });
 rebuildQuestionIndex();
+if (authState.token) saveAuthLocal();
 if (authState.unlocks.history && Object.keys(state.wrongSet).length === 0 && Object.keys(state.answers).length === 0) {
 state.wrongSet = buildDefaultWrongSet();
 }
@@ -508,6 +686,11 @@ async function bootstrapCloudSession() {
 await loadDynamicCatalog();
 if (!authState.token) {
 applyUnlocksAndBanks({}, {}, {});
+if (validateCurrentScope()) {
+saveSessionView({ scrollY: 0 });
+renderAll();
+}
+flushPendingScrollRestore();
 setSyncBadge("", "试刷模式");
 return;
 }
@@ -519,7 +702,13 @@ authState.token = "";
 authState.username = "";
 authState.devices = [];
 saveAuthLocal();
+clearAllCachedBanks();
 applyUnlocksAndBanks({}, {}, {});
+if (validateCurrentScope()) {
+saveSessionView({ scrollY: 0 });
+renderAll();
+}
+flushPendingScrollRestore();
 setSyncBadge("", "登录已失效");
 return;
 }
@@ -530,6 +719,11 @@ applyUnlocksAndBanks(me.user.unlocks || {}, {}, me.user.bank_versions || {});
 if (!document.body.classList.contains("view-home") && authState.unlocks[state.subject]) {
 await ensureModuleBankLoaded(state.subject);
 }
+if (validateCurrentScope()) {
+saveSessionView({ scrollY: 0 });
+renderAll();
+}
+flushPendingScrollRestore();
 await pullRemoteState(true);
 }
 async function pushRemoteState() {
