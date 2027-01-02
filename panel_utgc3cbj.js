@@ -3,6 +3,100 @@ let adminKey = sessionStorage.getItem(ADMIN_SESSION_KEY) || "";
 let lastGenTag = "codes";
 let allUsersCache = [];
 let allCodesCache = [];
+let allOrdersCache = [];
+let orderLimit = 15;
+function fmtYuan(cents) {
+return (Number(cents || 0) / 100).toFixed(1).replace(/\.0$/, "");
+}
+function renderOrderStatusPill(st) {
+if (st === "pending") return `<span class="pill warn">⏳ 待核验</span>`;
+if (st === "approved") return `<span class="pill ok">✅ 已开通</span>`;
+if (st === "rejected") return `<span class="pill bad">❌ 已驳回</span>`;
+return `<span class="pill muted">已取消</span>`;
+}
+function getFilteredOrders() {
+const st = document.getElementById("fltOrderStatus").value;
+const pay = document.getElementById("fltOrderPay").value;
+const q = document.getElementById("inpOrderSearch").value.trim().toLowerCase();
+return allOrdersCache.filter(o => {
+if (st !== "all" && o.status !== st) return false;
+if (pay !== "all" && o.pay_method !== pay) return false;
+if (q) {
+const hay = `${o.order_no || ""} ${o.username || ""} ${o.payer_note || ""} ${o.admin_note || ""}`.toLowerCase();
+if (!hay.includes(q)) return false;
+}
+return true;
+});
+}
+function renderOrdersView() {
+const list = getFilteredOrders();
+document.getElementById("ordersCountBadge").textContent = `${list.length} / ${allOrdersCache.length} 条`;
+const slice = list.slice(0, orderLimit);
+const modsHtml = o => `<div class="tags">${(o.modules || []).map(m => `<span class="pill ok">${esc(MOD_SHORT[m] || m)}</span>`).join("")}</div>`;
+const payHtml = o => o.pay_method === "alipay"
+? `<span class="pill" style="background:#eff6ff;color:#1d4ed8;">💙 支付宝 ¥${fmtYuan(o.amount_cents)}</span>`
+: `<span class="pill ok">💚 微信 ¥${fmtYuan(o.amount_cents)}</span>`;
+const opsHtml = o => o.status === "pending"
+? `<button class="btn btn-sm btn-primary" data-ord-approve="${o.id}" data-ord-user="${esc(o.username)}">✅ 确认收款并解锁</button><button class="btn btn-sm btn-danger" data-ord-reject="${o.id}">驳回</button>`
+: `<span style="font-size:11.5px;color:var(--muted);">${o.reviewed_at ? fmtTime(o.reviewed_at) : "-"}</span>`;
+
+document.getElementById("ordersTbody").innerHTML = slice.length ? slice.map(o => `<tr>
+<td><span class="code-mono">${esc(o.order_no)}</span></td>
+<td><strong>${esc(o.username)}</strong></td>
+<td>${modsHtml(o)}</td>
+<td>${payHtml(o)}</td>
+<td style="max-width:170px;word-break:break-word;">${esc(o.payer_note || "-")}${o.admin_note ? `<div style="font-size:11px;color:var(--bad);">备注:${esc(o.admin_note)}</div>` : ""}</td>
+<td>${renderOrderStatusPill(o.status)}<br><span style="font-size:11px;color:var(--muted)">${fmtTime(o.created_at)}</span></td>
+<td><div class="row" style="gap:5px;flex-wrap:nowrap;">${opsHtml(o)}</div></td>
+</tr>`).join("") : `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:18px;">暂无符合条件的直购订单</td></tr>`;
+
+document.getElementById("ordersCards").innerHTML = slice.length ? slice.map(o => `<div class="m-item">
+<div class="m-top">
+<div><span class="code-mono">${esc(o.order_no)}</span> · <strong>${esc(o.username)}</strong></div>
+${renderOrderStatusPill(o.status)}
+</div>
+<div style="margin:6px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">${payHtml(o)}${modsHtml(o)}</div>
+<div class="m-meta">下单：${fmtTime(o.created_at)}${o.payer_note ? ` · 付款备注：${esc(o.payer_note)}` : ""}</div>
+${o.admin_note ? `<div class="m-meta" style="color:var(--bad);">处理备注：${esc(o.admin_note)}</div>` : ""}
+${o.status === "pending" ? `<div class="m-ops">${opsHtml(o)}</div>` : ""}
+</div>`).join("") : `<div style="text-align:center;color:var(--muted);padding:18px;font-size:13px;">暂无符合条件的直购订单</div>`;
+
+const pager = document.getElementById("ordersPager");
+if (list.length > 15) {
+const more = list.length > orderLimit;
+pager.innerHTML = `<span>已显示 ${slice.length} / ${list.length} 条</span><div class="row">
+${more ? `<button class="btn btn-sm" id="btnMoreOrders">展开更多 (+15)</button><button class="btn btn-sm" id="btnAllOrders">显示全部</button>` : `<button class="btn btn-sm" id="btnCollapseOrders">收起为 15 条</button>`}
+</div>`;
+const bm = document.getElementById("btnMoreOrders"); if (bm) bm.onclick = () => { orderLimit += 15; renderOrdersView(); };
+const ba = document.getElementById("btnAllOrders"); if (ba) ba.onclick = () => { orderLimit = list.length; renderOrdersView(); };
+const bc = document.getElementById("btnCollapseOrders"); if (bc) bc.onclick = () => { orderLimit = 15; renderOrdersView(); };
+} else {
+pager.innerHTML = list.length ? `<span>共 ${list.length} 笔订单</span>` : "";
+}
+
+document.querySelectorAll("#secOrders [data-ord-approve]").forEach(b => {
+b.onclick = async () => {
+if (!confirm(`确认已收到账号「${b.dataset.ordUser}」的转账，并立即为其永久解锁所购模块吗？`)) return;
+b.disabled = true;
+const res = await rpc("ops_qx9ypc_review_order", { p_admin_key: adminKey, p_order_id: b.dataset.ordApprove, p_action: "approve", p_admin_note: "" });
+if (!res.ok) { alert(res.error || "操作失败"); b.disabled = false; return; }
+showToast(`✅ 已为 ${b.dataset.ordUser} 解锁模块！`);
+loadDashboard();
+};
+});
+document.querySelectorAll("#secOrders [data-ord-reject]").forEach(b => {
+b.onclick = async () => {
+const reason = prompt("请输入驳回原因（留空则使用默认提示）：", "未核实到对应收款，请核对后联系管理员 QQ：3832914022");
+if (reason === null) return;
+b.disabled = true;
+const res = await rpc("ops_qx9ypc_review_order", { p_admin_key: adminKey, p_order_id: b.dataset.ordReject, p_action: "reject", p_admin_note: reason });
+if (!res.ok) { alert(res.error || "操作失败"); b.disabled = false; return; }
+showToast("已驳回该订单");
+loadDashboard();
+};
+});
+}
+
 let allFeedbackCache = [];
 let catalogCache = [];
 let codeLimit = 15;
@@ -356,6 +450,26 @@ document.getElementById("btnAdminLogout").style.display = "inline-flex";
 document.getElementById("btnTopRefresh").style.display = "inline-flex";
 if (Array.isArray(r.catalog) && r.catalog.length) applyDynamicAdminCatalog(r.catalog);
 const st = r.stats || {};
+const pCnt = st.orders_pending || 0;
+const navBadge = document.getElementById("navPendingBadge");
+if (navBadge) { navBadge.textContent = String(pCnt); navBadge.style.display = pCnt > 0 ? "inline-block" : "none"; }
+document.getElementById("orderStatsGrid").innerHTML = [
+{ k: "pending", cls: pCnt > 0 ? "st-bad" : "", num: pCnt, lbl: "待核验直购订单" },
+{ k: "approved", cls: "st-ok", num: st.orders_approved || 0, lbl: "已开通直购订单" },
+{ k: "all", cls: "st-mx", num: "¥" + fmtYuan(st.orders_revenue_cents || 0), lbl: "站内直购总收款" }
+].map(x => `<button type="button" class="stat ${x.cls}" data-jump-order="${x.k}" data-lbl="${x.lbl}">
+<span class="arrow">↗</span><div class="num">${x.num}</div><div class="lbl">${x.lbl}</div>
+</button>`).join("");
+document.querySelectorAll("[data-jump-order]").forEach(b => {
+b.onclick = () => {
+document.getElementById("fltOrderStatus").value = b.dataset.jumpOrder;
+document.getElementById("fltOrderPay").value = "all";
+document.getElementById("inpOrderSearch").value = "";
+orderLimit = 15;
+renderOrdersView();
+jumpToSection("secOrders", `已跳转：${b.dataset.lbl}`);
+};
+});
 document.getElementById("userStatsGrid").innerHTML = [
 { k: "all", cls: "", num: st.total_users || 0, lbl: "总注册用户" },
 { k: "paid", cls: "st-ok", num: st.users_paid || 0, lbl: "已付费用户" },
@@ -408,6 +522,8 @@ document.getElementById("bankStatusNote").textContent = "已入库题库：" + l
 allCodesCache = r.codes || [];
 allUsersCache = r.users || [];
 allFeedbackCache = r.feedback || [];
+allOrdersCache = r.orders || [];
+renderOrdersView();
 renderCodesView();
 renderUsersView();
 renderFeedbackView();
@@ -542,5 +658,8 @@ document.getElementById("fltFbCat").onchange = () => { fbLimit = 15; renderFeedb
 document.getElementById("fltFbStatus").onchange = () => { fbLimit = 15; renderFeedbackView(); };
 document.getElementById("inpFbSearch").oninput = () => { fbLimit = 15; renderFeedbackView(); };
 document.getElementById("inpUserSearch").oninput = () => { userLimit = 15; renderUsersView(); };
+document.getElementById("fltOrderStatus").onchange = () => { orderLimit = 15; renderOrdersView(); };
+document.getElementById("fltOrderPay").onchange = () => { orderLimit = 15; renderOrdersView(); };
+document.getElementById("inpOrderSearch").oninput = () => { orderLimit = 15; renderOrdersView(); };
 syncModPickerUI();
 if (adminKey) loadDashboard();

@@ -502,74 +502,65 @@ const selfStatusHtml = userAns === "SELF_OK"
 ? `<span style="color:var(--bad);font-weight:700;font-size:12.5px;">已记入错题本</span>`
 : "";
 const toggleDisabled = (state.mode === "exam" && !state.examSubmitted);
-const tagLabel = q.tag || "计算大题";
 const diagramHtml = q.diagram === "pc_short_run" ? `
 <div class="calc-diagram-box">
-<svg viewBox="0 0 760 270" width="760" height="270" xmlns="http://www.w3.org/2000/svg" aria-label="完全竞争厂商短期均衡示意图">
-  <rect x="0" y="0" width="760" height="270" fill="#ffffff"/>
-  <text x="185" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">（1）利润最大化均衡：MR = SMC（且 SMC 上升）</text>
-  <line x1="48" y1="230" x2="345" y2="230" stroke="#334155" stroke-width="1.6"/>
-  <line x1="48" y1="230" x2="48" y2="38" stroke="#334155" stroke-width="1.6"/>
-  <text x="350" y="234" font-size="12" fill="#334155">Q</text>
-  <text x="36" y="42" font-size="12" fill="#334155">P,C</text>
-  <text x="34" y="242" font-size="11" fill="#64748b">O</text>
-  <line x1="48" y1="115" x2="330" y2="115" stroke="#0b4f5c" stroke-width="2"/>
-  <text x="334" y="119" font-size="11" font-weight="700" fill="#0b4f5c">d (P=AR=MR)</text>
-  <text x="24" y="119" font-size="11" font-weight="700" fill="#0b4f5c">P*</text>
-  <path d="M 85 165 Q 130 215 175 165 T 275 55" fill="none" stroke="#dc2626" stroke-width="2.2"/>
-  <text x="280" y="60" font-size="11.5" font-weight="700" fill="#dc2626">SMC</text>
-  <circle cx="222" cy="115" r="4" fill="#0b4f5c"/>
-  <text x="229" y="108" font-size="12" font-weight="700" fill="#0b4f5c">E</text>
-  <line x1="222" y1="115" x2="222" y2="230" stroke="#94a3b8" stroke-dasharray="4 3" stroke-width="1.2"/>
-  <text x="216" y="245" font-size="11" font-weight="700" fill="#0b4f5c">Q*</text>
-  <line x1="150" y1="115" x2="150" y2="230" stroke="#cbd5e1" stroke-dasharray="3 3" stroke-width="1"/>
-  <text x="143" y="245" font-size="11" fill="#64748b">Q₁</text>
-  <text x="128" y="260" font-size="10.5" fill="#15803d">MR&gt;SMC 增产→</text>
-  <line x1="265" y1="73" x2="265" y2="230" stroke="#cbd5e1" stroke-dasharray="3 3" stroke-width="1"/>
-  <text x="259" y="245" font-size="11" fill="#64748b">Q₂</text>
-  <text x="235" y="260" font-size="10.5" fill="#b91c1c">←MR&lt;SMC 减产</text>
-  <text x="565" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">（2）短期均衡五种情形（P₁～P₅）</text>
-  <line x1="420" y1="230" x2="735" y2="230" stroke="#334155" stroke-width="1.6"/>
-  <line x1="420" y1="230" x2="420" y2="38" stroke="#334155" stroke-width="1.6"/>
-  <text x="740" y="234" font-size="12" fill="#334155">Q</text>
-  <text x="408" y="42" font-size="12" fill="#334155">P,C</text>
-  <path d="M 455 170 Q 535 215 620 175 T 695 130" fill="none" stroke="#2563eb" stroke-width="2"/>
-  <text x="698" y="134" font-size="11" font-weight="700" fill="#2563eb">AVC</text>
-  <path d="M 455 95 Q 555 182 655 110 T 705 68" fill="none" stroke="#7c3aed" stroke-width="2"/>
-  <text x="708" y="72" font-size="11" font-weight="700" fill="#7c3aed">SAC</text>
-  <path d="M 465 185 Q 505 225 545 191 Q 585 152 630 55" fill="none" stroke="#dc2626" stroke-width="2.2"/>
-  <text x="634" y="60" font-size="11" font-weight="700" fill="#dc2626">SMC</text>
-  <line x1="420" y1="78" x2="700" y2="78" stroke="#15803d" stroke-width="1.2" stroke-dasharray="3 2"/>
-  <text x="398" y="82" font-size="10.5" font-weight="700" fill="#15803d">P₅</text>
-  <text x="645" y="74" font-size="10" fill="#15803d">超额利润(P&gt;SAC)</text>
-  <line x1="420" y1="146" x2="700" y2="146" stroke="#0b4f5c" stroke-width="1.3"/>
-  <text x="398" y="150" font-size="10.5" font-weight="700" fill="#0b4f5c">P₄</text>
-  <circle cx="575" cy="146" r="3.5" fill="#7c3aed"/>
-  <text x="582" y="142" font-size="10" fill="#7c3aed">收支相抵点(π=0)</text>
-  <line x1="420" y1="168" x2="700" y2="168" stroke="#d97706" stroke-width="1.2" stroke-dasharray="3 2"/>
-  <text x="398" y="172" font-size="10.5" font-weight="700" fill="#d97706">P₃</text>
-  <text x="615" y="164" font-size="10" fill="#d97706">亏损但继续生产</text>
-  <line x1="420" y1="191" x2="700" y2="191" stroke="#b91c1c" stroke-width="1.3"/>
-  <text x="398" y="195" font-size="10.5" font-weight="700" fill="#b91c1c">P₂</text>
-  <circle cx="545" cy="191" r="3.5" fill="#2563eb"/>
-  <text x="552" y="205" font-size="10" fill="#b91c1c">停止营业点(P=min AVC)</text>
-  <line x1="420" y1="212" x2="700" y2="212" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3 2"/>
-  <text x="398" y="216" font-size="10.5" font-weight="700" fill="#64748b">P₁</text>
-  <text x="618" y="224" font-size="10" fill="#64748b">停产(P&lt;AVC)</text>
+<svg viewBox="0 0 640 250" width="620" height="242" xmlns="http://www.w3.org/2000/svg" font-family="PingFang SC,Microsoft YaHei,sans-serif">
+  <rect width="640" height="250" fill="#ffffff"/>
+  <text x="150" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#1d3b66">图1：短期均衡形成（MR = SMC）</text>
+  <line x1="36" y1="215" x2="280" y2="215" stroke="#334155" stroke-width="1.6"/>
+  <line x1="36" y1="215" x2="36" y2="30" stroke="#334155" stroke-width="1.6"/>
+  <text x="26" y="34" font-size="11" font-weight="700" fill="#334155">P</text>
+  <text x="284" y="219" font-size="11" font-weight="700" fill="#334155">Q</text>
+  <text x="26" y="226" font-size="11" fill="#64748b">O</text>
+  <path d="M 65 135 Q 105 185 140 165 Q 185 135 235 42" fill="none" stroke="#dc2626" stroke-width="2.2"/>
+  <text x="238" y="45" font-size="11" font-weight="700" fill="#dc2626">SMC</text>
+  <line x1="36" y1="115" x2="265" y2="115" stroke="#0f5c52" stroke-width="2"/>
+  <text x="220" y="109" font-size="11" font-weight="700" fill="#0f5c52">P₀=AR=MR</text>
+  <circle cx="195" cy="115" r="4" fill="#1d3b66"/>
+  <text x="202" y="131" font-size="11" font-weight="700" fill="#1d3b66">E*</text>
+  <line x1="195" y1="115" x2="195" y2="215" stroke="#64748b" stroke-dasharray="4 3"/>
+  <text x="195" y="230" text-anchor="middle" font-size="11" font-weight="700" fill="#1d3b66">Q*</text>
+  <text x="115" y="106" font-size="10.5" fill="#15803d">MR&gt;MC→增产</text>
+  <text x="210" y="80" font-size="10.5" fill="#b91c1c">MR&lt;MC→减产</text>
+  <text x="475" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#1d3b66">图2：五种短期盈亏与停产决策</text>
+  <line x1="336" y1="215" x2="618" y2="215" stroke="#334155" stroke-width="1.6"/>
+  <line x1="336" y1="215" x2="336" y2="30" stroke="#334155" stroke-width="1.6"/>
+  <text x="326" y="34" font-size="11" font-weight="700" fill="#334155">P</text>
+  <text x="622" y="219" font-size="11" font-weight="700" fill="#334155">Q</text>
+  <text x="326" y="226" font-size="11" fill="#64748b">O</text>
+  <path d="M 380 48 Q 455 155 568 58" fill="none" stroke="#2563eb" stroke-width="2"/>
+  <text x="572" y="60" font-size="11" font-weight="700" fill="#2563eb">SAC</text>
+  <path d="M 382 118 Q 450 198 566 112" fill="none" stroke="#d97706" stroke-width="2"/>
+  <text x="570" y="114" font-size="11" font-weight="700" fill="#d97706">AVC</text>
+  <path d="M 388 156 Q 430 202 465 152 Q 505 95 540 34" fill="none" stroke="#dc2626" stroke-width="2.2"/>
+  <text x="543" y="38" font-size="11" font-weight="700" fill="#dc2626">SMC</text>
+  <line x1="336" y1="68" x2="555" y2="68" stroke="#15803d" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <text x="340" y="64" font-size="10" fill="#15803d">P₁ 盈利</text>
+  <line x1="336" y1="103" x2="555" y2="103" stroke="#1d3b66" stroke-width="1.4"/>
+  <circle cx="497" cy="103" r="3.5" fill="#1d3b66"/>
+  <text x="340" y="99" font-size="10" fill="#1d3b66">P₂ 收支相抵(E₂)</text>
+  <line x1="336" y1="132" x2="555" y2="132" stroke="#7c3aed" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <text x="340" y="128" font-size="10" fill="#7c3aed">P₃ 亏但继续生产</text>
+  <line x1="336" y1="158" x2="555" y2="158" stroke="#d97706" stroke-width="1.4"/>
+  <circle cx="461" cy="158" r="3.5" fill="#d97706"/>
+  <text x="340" y="154" font-size="10" fill="#b45309">P₄ 停止营业点(E₄)</text>
+  <line x1="336" y1="186" x2="555" y2="186" stroke="#b91c1c" stroke-width="1.3" stroke-dasharray="3 3"/>
+  <text x="340" y="182" font-size="10" fill="#b91c1c">P₅ 立即停产(Q=0)</text>
 </svg>
 </div>` : "";
 const solHtml = showSol ? `
 <div class="calc-solution-box">
-<div style="font-weight:700;color:var(--primary);margin-bottom:6px;">参考解答步骤：</div>
+<div style="font-weight:700;color:var(--primary);margin-bottom:6px;">参考解答与解析：</div>
 ${diagramHtml}
 <div class="calc-solution-steps">${escapeHtml(q.solution)}</div>
 <div class="calc-note"><strong>要点解析：</strong>${escapeHtml(q.note)}</div>
 </div>
 ` : "";
+const tagLabel = q.tag || "计算大题";
 return `
 <article class="q-card ${isFocused ? "focused" : ""}" id="card-${q.uid}" data-uid="${q.uid}">
 <div class="q-meta">
-<span>第 ${idx + 1} 题 · ${chShort} ${escapeHtml(tagLabel)} ${q.origNo || ""}</span>
+<span>第 ${idx + 1} 题 · ${chShort} ${tagLabel} ${q.origNo || ""}</span>
 <span class="q-meta-right">
 <span class="q-tag calc-tag">${escapeHtml(tagLabel)}</span>
 ${redoBtnHtml}
@@ -689,8 +680,8 @@ const prefixes = { history: "HS-", essay: "HM-", econ: "EC-", econ_exam: "EE-", 
 container.insertAdjacentHTML("beforeend", `
 <div class="paywall-end-card">
 <h3>🔒 以上为免费试刷内容</h3>
-<p>完整版包含 <strong>${totals[state.subject] || (((window.DYNAMIC_CATALOG_MAP || {})[state.subject] || {}).total_count + " 题完整内容")}</strong>，支持 1/2/3/4 快捷键、错题重刷、手机电脑 2 台设备云同步。<br/>请使用 <strong>${prefixes[state.subject] || ((((window.DYNAMIC_CATALOG_MAP || {})[state.subject] || {}).code_prefix || "MX") + "-")}</strong> 开头的一次性兑换码解锁本模块。</p>
-<button class="btn btn-primary" id="btnEndUnlock" type="button" style="padding:10px 22px;font-size:14.5px;font-weight:700;">🔑 立即登录 / 核销兑换码解锁</button>
+<p>完整版包含 <strong>${totals[state.subject] || (((window.DYNAMIC_CATALOG_MAP || {})[state.subject] || {}).total_count + " 题完整内容")}</strong>，支持 1/2/3/4 快捷键、错题重刷、手机电脑 2 台设备云同步。<br/>收费标准：<strong>任意 1 个模块 ¥6.9 · 任意 2 个模块 ¥11.9</strong>（单次限购 2 个，更多请分批购买）。</p>
+<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;"><button class="btn btn-primary" id="btnEndUnlock" type="button" style="padding:10px 22px;font-size:14.5px;font-weight:700;">🛒 立即选购解锁</button><button class="btn" type="button" data-open-contact="1" style="padding:10px 18px;font-size:14px;font-weight:700;">💬 有问题联系管理员</button></div>
 </div>
 `);
 const endBtn = document.getElementById("btnEndUnlock");
