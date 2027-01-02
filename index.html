@@ -1,5 +1,20 @@
-<!DOCTYPE html> <html lang="zh-CN"> <head> <meta charset="UTF-8" /> <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" /> <meta name="theme-color" id="metaThemeColor" content="#eff8f3" /> <meta name="apple-mobile-web-app-capable" content="yes" /> <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" /> <title>期末速成 · Study Hub — 高校期末刷题与思维导图平台</title> <script src="./config.js"></script> <link rel="stylesheet" href="./app.css" /> <link rel="stylesheet" href="./home.css" />
-<link rel="stylesheet" href="./hub.css" /> </head> <body data-subject="history" data-view="home" class="view-home"> <div class="wx-guard" id="wxGuard">⚠️ 检测到微信/QQ 内置浏览器：建议点右上角「在默认浏览器 / Safari 中打开」后再登录，避免浪费 1 个设备绑定名额。</div> <div class="gnav-wrap" id="globalNavWrap">
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" id="metaThemeColor" content="#eff8f3" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>期末速成 · Study Hub — 高校期末刷题与思维导图平台</title>
+<script src="./config.js"></script>
+<link rel="stylesheet" href="./app.css" />
+<link rel="stylesheet" href="./home.css" />
+<link rel="stylesheet" href="./hub.css" />
+</head>
+<body data-subject="history" data-view="home" class="view-home">
+<div class="wx-guard" id="wxGuard">⚠️ 检测到微信/QQ 内置浏览器：建议点右上角「在默认浏览器 / Safari 中打开」后再登录，避免浪费 1 个设备绑定名额。</div>
+<div class="gnav-wrap" id="globalNavWrap">
 <nav class="gnav-pill" aria-label="主导航">
 <button class="gnav-back" id="gnavBackBtn" type="button" title="返回" aria-label="返回">
 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
@@ -14,7 +29,95 @@
 <button class="gnav-tip-btn" type="button" data-open-donate="1" title="感谢支持">☕ 打赏</button>
 </nav>
 </div>
-<section class="home-view" id="homeView" aria-label="首页"> <div class="home-hero"> <div class="home-title-row"> <h1 class="home-title">期末速成<span class="home-title-en">Study Hub</span></h1> <span class="home-spark-badge" aria-hidden="true"> <svg width="26" height="26" viewBox="0 0 24 24" fill="#ffffff"><path d="M13 2L4.5 13.5h6L9.5 22 19.5 10.5h-6L13 2z"/></svg> </span> </div> <p class="home-subtitle"> <span>高校期末刷题与思维导图平台</span> <span class="home-subtitle-sep">|</span> <span class="home-subtitle-hl">精准 · 高效 · 持续更新</span> </p> <div class="home-ctas"> <button class="home-cta-primary" id="btnHomeStart" type="button"> <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="#fb7185"/></svg> <span>立即开始刷题</span> </button> <button class="home-cta-secondary" id="btnHomeRedeem" type="button"> <span>🔑 激活兑换码</span> </button> <button class="home-cta-tip" type="button" data-open-donate="1"> <span>☕ 感谢支持</span> </button> </div> <div class="home-features" aria-label="核心特性"> <div class="home-feat-item mobile-hide-feat"> <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg> <span>1234 速刷</span> </div> <div class="home-feat-item"> <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 10l2 2 4-4"/></svg> <span>逐题解析</span> </div> <div class="home-feat-item"> <svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.7 10.7l6.6-3.4M8.7 13.3l6.6 3.4"/></svg> <span>导图挖空</span> </div> <div class="home-feat-item"> <svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg> <span>错题归档</span> </div> <div class="home-feat-item mobile-hide-feat"> <svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg> <span>双端云同步</span> </div> <div class="home-feat-item mobile-hide-feat"> <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> <span>持续更新</span> </div> </div> <div class="home-subjects" aria-label="快捷进入科目"> <button class="home-subj-card" type="button" data-subj="history" data-home-enter="history"> <div class="home-subj-left"> <span class="home-subj-bar"></span> <div> <div class="home-subj-name">近现代史</div> <div class="home-subj-meta">431 单选 + 28 大题导图</div> </div> </div> <span class="home-subj-badge" id="homeBadgeHistory">🔒 试刷</span> </button> <button class="home-subj-card" type="button" data-subj="econ" data-home-enter="econ"> <div class="home-subj-left"> <span class="home-subj-bar"></span> <div> <div class="home-subj-name">微观经济</div> <div class="home-subj-meta">104 章节题 + 34 往年真题卷</div> </div> </div> <span class="home-subj-badge" id="homeBadgeEcon">🔒 试刷</span> </button> <button class="home-subj-card" type="button" data-subj="daofa" data-home-enter="daofa"> <div class="home-subj-left"> <span class="home-subj-bar"></span> <div> <div class="home-subj-name">道德与法治</div> <div class="home-subj-meta">209 客观题 + 71 大题导图</div> </div> </div> <span class="home-subj-badge" id="homeBadgeDaofa">🔒 试刷</span> </button> </div> <div class="home-live-pill"> <span class="home-live-dot"></span> <span>877+ 题已收录 · 更多科目与题库持续更新中</span> </div> </div> <div class="home-footer-note">网页直开 · 0 下载 · 支持手机与电脑任意 2 台设备云同步</div>
+<section class="home-view" id="homeView" aria-label="首页">
+<div class="home-hero">
+<div class="home-title-row">
+<h1 class="home-title">期末速成<span class="home-title-en">Study Hub</span></h1>
+<span class="home-spark-badge" aria-hidden="true">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="#ffffff"><path d="M13 2L4.5 13.5h6L9.5 22 19.5 10.5h-6L13 2z"/></svg>
+</span>
+</div>
+<p class="home-subtitle">
+<span>高校期末刷题与思维导图平台</span>
+<span class="home-subtitle-sep">|</span>
+<span class="home-subtitle-hl">精准 · 高效 · 持续更新</span>
+</p>
+<div class="home-ctas">
+<button class="home-cta-primary" id="btnHomeStart" type="button">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="#fb7185"/></svg>
+<span>立即开始刷题</span>
+</button>
+<button class="home-cta-secondary" id="btnHomeRedeem" type="button">
+<span>🔑 激活兑换码</span>
+</button>
+<button class="home-cta-tip" type="button" data-open-donate="1">
+<span>☕ 感谢支持</span>
+</button>
+</div>
+<div class="home-features" aria-label="核心特性">
+<div class="home-feat-item mobile-hide-feat">
+<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>
+<span>1234 速刷</span>
+</div>
+<div class="home-feat-item">
+<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 10l2 2 4-4"/></svg>
+<span>逐题解析</span>
+</div>
+<div class="home-feat-item">
+<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.7 10.7l6.6-3.4M8.7 13.3l6.6 3.4"/></svg>
+<span>导图挖空</span>
+</div>
+<div class="home-feat-item">
+<svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+<span>错题归档</span>
+</div>
+<div class="home-feat-item mobile-hide-feat">
+<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+<span>双端云同步</span>
+</div>
+<div class="home-feat-item mobile-hide-feat">
+<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+<span>持续更新</span>
+</div>
+</div>
+<div class="home-subjects" aria-label="快捷进入科目">
+<button class="home-subj-card" type="button" data-subj="history" data-home-enter="history">
+<div class="home-subj-left">
+<span class="home-subj-bar"></span>
+<div>
+<div class="home-subj-name">近现代史</div>
+<div class="home-subj-meta">431 单选 + 28 大题导图</div>
+</div>
+</div>
+<span class="home-subj-badge" id="homeBadgeHistory">🔒 试刷</span>
+</button>
+<button class="home-subj-card" type="button" data-subj="econ" data-home-enter="econ">
+<div class="home-subj-left">
+<span class="home-subj-bar"></span>
+<div>
+<div class="home-subj-name">微观经济</div>
+<div class="home-subj-meta">104 章节题 + 34 往年真题卷</div>
+</div>
+</div>
+<span class="home-subj-badge" id="homeBadgeEcon">🔒 试刷</span>
+</button>
+<button class="home-subj-card" type="button" data-subj="daofa" data-home-enter="daofa">
+<div class="home-subj-left">
+<span class="home-subj-bar"></span>
+<div>
+<div class="home-subj-name">道德与法治</div>
+<div class="home-subj-meta">209 客观题 + 71 大题导图</div>
+</div>
+</div>
+<span class="home-subj-badge" id="homeBadgeDaofa">🔒 试刷</span>
+</button>
+</div>
+<div class="home-live-pill">
+<span class="home-live-dot"></span>
+<span>877+ 题已收录 · 更多科目与题库持续更新中</span>
+</div>
+</div>
+<div class="home-footer-note">网页直开 · 0 下载 · 支持手机与电脑任意 2 台设备云同步</div>
 </section>
 <section class="hub-page" id="subjectsView" aria-label="选择练习科目">
 <div class="hub-inner">
@@ -124,5 +227,212 @@
 <button class="hdr-btn hdr-btn-danger" id="btnReset">清空本学科</button>
 </div>
 </div>
-<div class="subnav-bar" aria-label="二级分支目录"> <div class="subnav-inner"> <div class="subnav-tabs" id="subnavTabs" role="tablist"></div> <div class="mode-tabs" id="quizModeTabs" role="tablist"> <button class="mode-btn active" data-mode="practice">刷题模式</button> <button class="mode-btn" data-mode="study">背题模式</button> <button class="mode-btn" data-mode="exam">模考模式</button> </div> <div class="mode-tabs" id="essayModeTabs" role="tablist" style="display:none;"> <button class="mode-btn active" data-essay-mode="map">🗺️ 导图精读</button> <button class="mode-btn" data-essay-mode="skeleton">🦴 骨架背诵</button> <button class="mode-btn" data-essay-mode="cloze">🎯 挖空自测</button> </div> </div> </div> </header> <div class="layout"> <aside class="sidebar" id="sidebarDrawer" data-mobile-tab="scope"> <div class="mobile-drawer-head"> <div class="drawer-switch"> <button class="drawer-switch-btn active" data-drawer-tab="scope" type="button">选择范围</button> <button class="drawer-switch-btn" data-drawer-tab="sheet" type="button">答题卡</button> </div> <button class="btn" id="btnCloseMobileDrawer" type="button" style="padding:4px 9px;">关闭</button> </div> <div class="card card-progress"> <div class="card-title"><span>当前范围进度</span><span id="scopeLabel" style="font-weight:400;color:var(--muted);font-size:12px;"></span></div> <div class="stats-grid"> <div class="stat-box"><div class="stat-num" id="statAnswered">0</div><div class="stat-label" id="lblStat1">已答</div></div> <div class="stat-box"><div class="stat-num ok" id="statCorrect">0</div><div class="stat-label" id="lblStat2">答对</div></div> <div class="stat-box"><div class="stat-num bad" id="statWrong">0</div><div class="stat-label" id="lblStat3">答错</div></div> </div> </div> <div class="card card-chapters"> <div class="card-title" id="sidebarNavTitle">选择练习范围</div> <div class="chapter-list" id="chapterList"></div> </div> <div class="card card-sheet"> <div class="card-title"> <span><span id="sheetCardTitleText">答题卡</span> <span id="sheetCount" style="font-weight:400;color:var(--muted);font-size:12px;"></span></span> <button class="sheet-expand-btn" id="btnExpandSheet" type="button">展开全卡</button> </div> <div class="sheet-grid" id="sheetGrid"></div> </div> </aside> <main class="main"> <div class="mobile-progress-strip" id="mobileProgressStrip"> <span id="mobileScopeText">全部范围</span> <span id="mobileStatText">已答 0 · 对 0 · 错 0</span> </div> <div class="print-only" style="text-align:center;margin-bottom:18px;border-bottom:2px solid #000;padding-bottom:10px;"> <h2 id="printTitle" style="margin:0 0 6px;">《中国近现代史纲要》练习卷</h2> <div id="printSubtitle" style="font-size:10pt;color:#444;"></div> </div> <div class="toolbar"> <div class="toolbar-left"> <label><input type="checkbox" id="chkShuffle" /> 随机打乱题序</label> <label><input type="checkbox" id="chkUnanswered" /> <span id="lblUnanswered">仅看未答题目</span></label> <label id="lblOrigTag"><input type="checkbox" id="chkShowOrigTag" checked /> 显示原卷标签（原错题/重点）</label> <span class="shortcut-hint">快捷键：<b>1/2/3/4</b> 选 A/B/C/D · <b>↑/↓</b> 切题</span> </div> <div style="display:flex;gap:8px;"> <button class="btn" id="btnResetScope">重做当前范围</button> <button class="btn btn-primary" id="btnSubmitExam" style="display:none;">交卷并评分</button> </div> </div> <div class="paywall-banner" id="paywallBanner"> <div> <h3 id="paywallTitle">🎁 当前为免费试刷预览</h3> <p id="paywallDesc">你可以先免费体验本题库交互与解析，登录账号并输入该模块专属一次性兑换码即可解锁全部题目与云端同步。</p> </div> <button class="btn btn-primary" id="btnPaywallUnlock" type="button">🔑 输入兑换码解锁全库</button> </div> <div class="wrong-banner" id="wrongBanner" style="display:none;"> <span id="wrongBannerText"><strong>错题专攻</strong>：可一键清空已选重新作答，或直接切到背题模式看答案背解析。</span> <div style="display:flex;flex-wrap:wrap;gap:6px;"> <button class="btn btn-primary" id="btnRedoWrongList" type="button">🔄 重刷这些错题</button> <button class="btn" id="btnStudyWrongList" type="button">📖 背这些错题（看答案）</button> <button class="btn" id="btnRefreshWrongList" type="button" style="display:none;">刷新（移除已答对）</button> </div> </div> <div class="study-banner" id="studyBanner" style="display:none;"> <span><strong>📖 背题模式已开启</strong>：当前范围内所有题目已直接高亮正确答案并展开全部解析（不改动你的做题记录）。</span> <button class="btn btn-primary" id="btnBackToPractice" type="button">切回刷题模式</button> </div> <div class="exam-banner" id="examBanner" style="display:none;"> <span><strong>模考模式已开启</strong>：作答过程中不显示对错与解析，全部选完后点击右侧「交卷并评分」统一批改。</span> </div> <div class="result-banner" id="resultBanner" style="display:none;"> <div> <div style="font-size:13px;color:var(--muted);">模考交卷成绩</div> <div class="result-score" id="resultScore">0 分</div> </div> <div id="resultDetail" style="font-size:13px;color:var(--ink);"></div> <button class="btn btn-primary" id="btnRedoExam">重新模考</button> </div> <div id="questionContainer"></div> <div id="printAnswerKey" class="print-only print-answer-key" style="display:none;"></div> </main> </div> </div> <div class="mobile-edge-tabs" aria-label="侧边快捷标签"> <button class="edge-tab-btn" id="btnEdgeScope" type="button">选择范围</button> <button class="edge-tab-btn secondary" id="btnEdgeSheet" type="button">答题卡</button> </div> <div class="mobile-drawer-backdrop" id="mobileDrawerBackdrop"></div> <div class="sheet-modal-backdrop" id="sheetModalBackdrop" role="dialog" aria-modal="true" aria-label="全部答题卡"> <div class="sheet-modal"> <div class="sheet-modal-head"> <strong id="sheetModalTitle" style="color:var(--primary);font-size:15px;">全部答题卡</strong> <button class="btn" id="btnCloseSheetModal" type="button">关闭</button> </div> <div class="sheet-modal-grid" id="sheetModalGrid"></div> </div> </div> <div class="modal-backdrop" id="authModalBackdrop" role="dialog" aria-modal="true"> <div class="auth-modal"> <div class="auth-modal-head"> <h2 id="authModalTitle">账号登录 / 激活兑换码</h2> <button class="btn" id="btnCloseAuthModal" type="button">关闭</button> </div> <!-- 未登录视图 --> <div id="guestAuthView"> <div class="auth-tabs"> <button class="auth-tab active" data-auth-tab="login" type="button">登录已有账号</button> <button class="auth-tab" data-auth-tab="register" type="button">3秒注册新账号</button> </div> <div class="form-group"> <label for="inpUsername">账号（建议填手机号或常用昵称，3~32位）</label> <input class="form-input" id="inpUsername" type="text" autocomplete="username" placeholder="例如：13800138000 或 zhangsan" /> </div> <div class="form-group"> <label for="inpPassword">密码（至少 6 位，请牢记以便在第二台设备登录）</label> <input class="form-input" id="inpPassword" type="password" autocomplete="current-password" placeholder="请输入 6 位以上密码" /> </div> <div class="form-msg" id="authFormMsg"></div> <button class="btn btn-primary" id="btnSubmitAuth" type="button" style="width:100%;padding:10px;font-size:14.5px;font-weight:700;">立即登录</button> <p style="font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.6;"> 说明：每个账号可绑定<strong>任意 2 台设备</strong>（如 1 台手机 + 1 台电脑），登录后手机电脑刷题进度自动云同步，兑换码用完即永久失效。 </p> </div> <!-- 已登录视图 --> <div id="loggedAuthView" style="display:none;"> <div style="display:flex;align-items:center;justify-content:space-between;background:var(--surface-soft);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px;"> <div> <div style="font-weight:700;font-size:14px;color:var(--ink);">👤 <span id="lblLoggedUser"></span></div> <div style="font-size:12px;color:var(--muted);">已绑定设备：<span id="lblDeviceCount">1/2</span> 台</div> </div> <button class="btn btn-danger" id="btnLogout" type="button">退出登录</button> </div> <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px;">六模块独立解锁状态</div> <div class="unlock-grid"> <div class="unlock-chip" id="chipHistory">📚 近代史单选<br/><span id="chipHistorySt">未解锁</span></div> <div class="unlock-chip" id="chipEssay">🧠 历史导图<br/><span id="chipEssaySt">未解锁</span></div> <div class="unlock-chip" id="chipEcon">📈 微观章节<br/><span id="chipEconSt">未解锁</span></div> <div class="unlock-chip" id="chipEconExam">📄 微观真题<br/><span id="chipEconExamSt">未解锁</span></div> <div class="unlock-chip" id="chipDaofa">⚖️ 道法客观<br/><span id="chipDaofaSt">未解锁</span></div> <div class="unlock-chip" id="chipDaofaEssay">🗺️ 道法导图<br/><span id="chipDaofaEssaySt">未解锁</span></div> </div> <div class="form-group"> <label for="inpRedeemCode">输入一次性兑换码（支持单科或组合卡密，用完即失效）</label> <div style="display:flex;gap:8px;"> <input class="form-input" id="inpRedeemCode" type="text" placeholder="HS / HM / EC / EE / DF / DM / MX 卡密" style="text-transform:uppercase;font-family:monospace;font-weight:700;" /> <button class="btn btn-primary" id="btnDoRedeem" type="button" style="flex-shrink:0;padding:0 16px;font-weight:700;">核销</button> </div> </div> <div class="form-msg" id="redeemFormMsg"></div> <div id="buyHintBox" style="font-size:12px;color:var(--muted);background:var(--surface-soft);border-radius:8px;padding:8px 10px;margin-bottom:12px;line-height:1.5;"></div> <div style="border-top:1px dashed var(--border);padding-top:10px;"> <div style="font-size:12.5px;font-weight:700;color:var(--muted);">已绑定设备管理（最多 2 台，自助解绑每 7 天限 1 次）</div> <div class="device-list" id="deviceListBox"></div> </div> </div> </div> </div> <div class="donate-backdrop" id="donateModalBackdrop" role="dialog" aria-modal="true" aria-label="感谢支持打赏作者"> <div class="donate-modal" id="donateModalCard" data-pay="wechat"> <div class="donate-hero"> <button class="donate-close" id="btnCloseDonateModal" type="button" aria-label="关闭">×</button> <div class="donate-heart-badge" aria-hidden="true">☕</div> <h2 class="donate-title">感谢支持 · 请作者喝杯奶茶</h2> <p class="donate-desc">整理题库、制作导图与维护服务不易，每一份心意都是持续更新更多科目的动力 ❤️</p> </div> <div class="donate-body"> <div class="pay-switch" role="tablist" aria-label="选择打赏方式"> <span class="pay-switch-thumb" aria-hidden="true"></span> <button class="pay-tab-btn active" type="button" data-pay-tab="wechat">💚 微信支付</button> <button class="pay-tab-btn" type="button" data-pay-tab="alipay">💙 支付宝</button> </div> <div class="qr-stage"> <div class="qr-frame"> <img class="qr-img" data-qr="wechat" src="./pay_wechat.webp" alt="微信支付打赏收款码" loading="lazy" /> <img class="qr-img" data-qr="alipay" src="./pay_alipay.webp" alt="支付宝打赏收款码" loading="lazy" /> </div> <div class="qr-caption" id="donateQrCaption">微信扫一扫 · 感谢支持</div> <div class="qr-subhint" id="donateQrSubhint">手机端可截图或长按保存后，在微信内扫一扫</div> </div> <div class="donate-thanks-bar"> ✨ 感谢你的认可与打赏，祝你期末门门高分、稳过不挂科！<br/>如需解锁完整题库，请点击首页「🔑 激活兑换码」 </div> </div> </div> </div> <script src="./app_1.js"></script> <script src="./app_2.js"></script> <script src="./app_3.js"></script>
-<script src="./hub.js"></script> </body> </html>
+<div class="subnav-bar" aria-label="二级分支目录">
+<div class="subnav-inner">
+<div class="subnav-tabs" id="subnavTabs" role="tablist"></div>
+<div class="mode-tabs" id="quizModeTabs" role="tablist">
+<button class="mode-btn active" data-mode="practice">刷题模式</button>
+<button class="mode-btn" data-mode="study">背题模式</button>
+<button class="mode-btn" data-mode="exam">模考模式</button>
+</div>
+<div class="mode-tabs" id="essayModeTabs" role="tablist" style="display:none;">
+<button class="mode-btn active" data-essay-mode="map">🗺️ 导图精读</button>
+<button class="mode-btn" data-essay-mode="skeleton">🦴 骨架背诵</button>
+<button class="mode-btn" data-essay-mode="cloze">🎯 挖空自测</button>
+</div>
+</div>
+</div>
+</header>
+<div class="layout">
+<aside class="sidebar" id="sidebarDrawer" data-mobile-tab="scope">
+<div class="mobile-drawer-head">
+<div class="drawer-switch">
+<button class="drawer-switch-btn active" data-drawer-tab="scope" type="button">选择范围</button>
+<button class="drawer-switch-btn" data-drawer-tab="sheet" type="button">答题卡</button>
+</div>
+<button class="btn" id="btnCloseMobileDrawer" type="button" style="padding:4px 9px;">关闭</button>
+</div>
+<div class="card card-progress">
+<div class="card-title"><span>当前范围进度</span><span id="scopeLabel" style="font-weight:400;color:var(--muted);font-size:12px;"></span></div>
+<div class="stats-grid">
+<div class="stat-box"><div class="stat-num" id="statAnswered">0</div><div class="stat-label" id="lblStat1">已答</div></div>
+<div class="stat-box"><div class="stat-num ok" id="statCorrect">0</div><div class="stat-label" id="lblStat2">答对</div></div>
+<div class="stat-box"><div class="stat-num bad" id="statWrong">0</div><div class="stat-label" id="lblStat3">答错</div></div>
+</div>
+</div>
+<div class="card card-chapters">
+<div class="card-title" id="sidebarNavTitle">选择练习范围</div>
+<div class="chapter-list" id="chapterList"></div>
+</div>
+<div class="card card-sheet">
+<div class="card-title">
+<span><span id="sheetCardTitleText">答题卡</span> <span id="sheetCount" style="font-weight:400;color:var(--muted);font-size:12px;"></span></span>
+<button class="sheet-expand-btn" id="btnExpandSheet" type="button">展开全卡</button>
+</div>
+<div class="sheet-grid" id="sheetGrid"></div>
+</div>
+</aside>
+<main class="main">
+<div class="mobile-progress-strip" id="mobileProgressStrip">
+<span id="mobileScopeText">全部范围</span>
+<span id="mobileStatText">已答 0 · 对 0 · 错 0</span>
+</div>
+<div class="print-only" style="text-align:center;margin-bottom:18px;border-bottom:2px solid #000;padding-bottom:10px;">
+<h2 id="printTitle" style="margin:0 0 6px;">《中国近现代史纲要》练习卷</h2>
+<div id="printSubtitle" style="font-size:10pt;color:#444;"></div>
+</div>
+<div class="toolbar">
+<div class="toolbar-left">
+<label><input type="checkbox" id="chkShuffle" /> 随机打乱题序</label>
+<label><input type="checkbox" id="chkUnanswered" /> <span id="lblUnanswered">仅看未答题目</span></label>
+<label id="lblOrigTag"><input type="checkbox" id="chkShowOrigTag" checked /> 显示原卷标签（原错题/重点）</label>
+<span class="shortcut-hint">快捷键：<b>1/2/3/4</b> 选 A/B/C/D · <b>↑/↓</b> 切题</span>
+</div>
+<div style="display:flex;gap:8px;">
+<button class="btn" id="btnResetScope">重做当前范围</button>
+<button class="btn btn-primary" id="btnSubmitExam" style="display:none;">交卷并评分</button>
+</div>
+</div>
+<div class="paywall-banner" id="paywallBanner">
+<div>
+<h3 id="paywallTitle">🎁 当前为免费试刷预览</h3>
+<p id="paywallDesc">你可以先免费体验本题库交互与解析，登录账号并输入该模块专属一次性兑换码即可解锁全部题目与云端同步。</p>
+</div>
+<button class="btn btn-primary" id="btnPaywallUnlock" type="button">🔑 输入兑换码解锁全库</button>
+</div>
+<div class="wrong-banner" id="wrongBanner" style="display:none;">
+<span id="wrongBannerText"><strong>错题专攻</strong>：可一键清空已选重新作答，或直接切到背题模式看答案背解析。</span>
+<div style="display:flex;flex-wrap:wrap;gap:6px;">
+<button class="btn btn-primary" id="btnRedoWrongList" type="button">🔄 重刷这些错题</button>
+<button class="btn" id="btnStudyWrongList" type="button">📖 背这些错题（看答案）</button>
+<button class="btn" id="btnRefreshWrongList" type="button" style="display:none;">刷新（移除已答对）</button>
+</div>
+</div>
+<div class="study-banner" id="studyBanner" style="display:none;">
+<span><strong>📖 背题模式已开启</strong>：当前范围内所有题目已直接高亮正确答案并展开全部解析（不改动你的做题记录）。</span>
+<button class="btn btn-primary" id="btnBackToPractice" type="button">切回刷题模式</button>
+</div>
+<div class="exam-banner" id="examBanner" style="display:none;">
+<span><strong>模考模式已开启</strong>：作答过程中不显示对错与解析，全部选完后点击右侧「交卷并评分」统一批改。</span>
+</div>
+<div class="result-banner" id="resultBanner" style="display:none;">
+<div>
+<div style="font-size:13px;color:var(--muted);">模考交卷成绩</div>
+<div class="result-score" id="resultScore">0 分</div>
+</div>
+<div id="resultDetail" style="font-size:13px;color:var(--ink);"></div>
+<button class="btn btn-primary" id="btnRedoExam">重新模考</button>
+</div>
+<div id="questionContainer"></div>
+<div id="printAnswerKey" class="print-only print-answer-key" style="display:none;"></div>
+</main>
+</div>
+</div>
+<div class="mobile-edge-tabs" aria-label="侧边快捷标签">
+<button class="edge-tab-btn" id="btnEdgeScope" type="button">选择范围</button>
+<button class="edge-tab-btn secondary" id="btnEdgeSheet" type="button">答题卡</button>
+</div>
+<div class="mobile-drawer-backdrop" id="mobileDrawerBackdrop"></div>
+<div class="sheet-modal-backdrop" id="sheetModalBackdrop" role="dialog" aria-modal="true" aria-label="全部答题卡">
+<div class="sheet-modal">
+<div class="sheet-modal-head">
+<strong id="sheetModalTitle" style="color:var(--primary);font-size:15px;">全部答题卡</strong>
+<button class="btn" id="btnCloseSheetModal" type="button">关闭</button>
+</div>
+<div class="sheet-modal-grid" id="sheetModalGrid"></div>
+</div>
+</div>
+<div class="modal-backdrop" id="authModalBackdrop" role="dialog" aria-modal="true">
+<div class="auth-modal">
+<div class="auth-modal-head">
+<h2 id="authModalTitle">账号登录 / 激活兑换码</h2>
+<button class="btn" id="btnCloseAuthModal" type="button">关闭</button>
+</div>
+<!-- 未登录视图 -->
+<div id="guestAuthView">
+<div class="auth-tabs">
+<button class="auth-tab active" data-auth-tab="login" type="button">登录已有账号</button>
+<button class="auth-tab" data-auth-tab="register" type="button">3秒注册新账号</button>
+</div>
+<div class="form-group">
+<label for="inpUsername">账号（建议填手机号或常用昵称，3~32位）</label>
+<input class="form-input" id="inpUsername" type="text" autocomplete="username" placeholder="例如：13800138000 或 zhangsan" />
+</div>
+<div class="form-group">
+<label for="inpPassword">密码（至少 6 位，请牢记以便在第二台设备登录）</label>
+<input class="form-input" id="inpPassword" type="password" autocomplete="current-password" placeholder="请输入 6 位以上密码" />
+</div>
+<div class="form-msg" id="authFormMsg"></div>
+<button class="btn btn-primary" id="btnSubmitAuth" type="button" style="width:100%;padding:10px;font-size:14.5px;font-weight:700;">立即登录</button>
+<p style="font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.6;">
+说明：每个账号可绑定<strong>任意 2 台设备</strong>（如 1 台手机 + 1 台电脑），登录后手机电脑刷题进度自动云同步，兑换码用完即永久失效。
+</p>
+</div>
+<!-- 已登录视图 -->
+<div id="loggedAuthView" style="display:none;">
+<div style="display:flex;align-items:center;justify-content:space-between;background:var(--surface-soft);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px;">
+<div>
+<div style="font-weight:700;font-size:14px;color:var(--ink);">👤 <span id="lblLoggedUser"></span></div>
+<div style="font-size:12px;color:var(--muted);">已绑定设备：<span id="lblDeviceCount">1/2</span> 台</div>
+</div>
+<button class="btn btn-danger" id="btnLogout" type="button">退出登录</button>
+</div>
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px;">六模块独立解锁状态</div>
+<div class="unlock-grid">
+<div class="unlock-chip" id="chipHistory">📚 近代史单选<br/><span id="chipHistorySt">未解锁</span></div>
+<div class="unlock-chip" id="chipEssay">🧠 历史导图<br/><span id="chipEssaySt">未解锁</span></div>
+<div class="unlock-chip" id="chipEcon">📈 微观章节<br/><span id="chipEconSt">未解锁</span></div>
+<div class="unlock-chip" id="chipEconExam">📄 微观真题<br/><span id="chipEconExamSt">未解锁</span></div>
+<div class="unlock-chip" id="chipDaofa">⚖️ 道法客观<br/><span id="chipDaofaSt">未解锁</span></div>
+<div class="unlock-chip" id="chipDaofaEssay">🗺️ 道法导图<br/><span id="chipDaofaEssaySt">未解锁</span></div>
+</div>
+<div class="form-group">
+<label for="inpRedeemCode">输入一次性兑换码（支持单科或组合卡密，用完即失效）</label>
+<div style="display:flex;gap:8px;">
+<input class="form-input" id="inpRedeemCode" type="text" placeholder="HS / HM / EC / EE / DF / DM / MX 卡密" style="text-transform:uppercase;font-family:monospace;font-weight:700;" />
+<button class="btn btn-primary" id="btnDoRedeem" type="button" style="flex-shrink:0;padding:0 16px;font-weight:700;">核销</button>
+</div>
+</div>
+<div class="form-msg" id="redeemFormMsg"></div>
+<div id="buyHintBox" style="font-size:12px;color:var(--muted);background:var(--surface-soft);border-radius:8px;padding:8px 10px;margin-bottom:12px;line-height:1.5;"></div>
+<div style="border-top:1px dashed var(--border);padding-top:10px;">
+<div style="font-size:12.5px;font-weight:700;color:var(--muted);">已绑定设备管理（最多 2 台，自助解绑每 7 天限 1 次）</div>
+<div class="device-list" id="deviceListBox"></div>
+</div>
+</div>
+</div>
+</div>
+<div class="donate-backdrop" id="donateModalBackdrop" role="dialog" aria-modal="true" aria-label="感谢支持打赏作者">
+<div class="donate-modal" id="donateModalCard" data-pay="wechat">
+<div class="donate-hero">
+<button class="donate-close" id="btnCloseDonateModal" type="button" aria-label="关闭">×</button>
+<div class="donate-heart-badge" aria-hidden="true">☕</div>
+<h2 class="donate-title">感谢支持 · 请作者喝杯奶茶</h2>
+<p class="donate-desc">整理题库、制作导图与维护服务不易，每一份心意都是持续更新更多科目的动力 ❤️</p>
+</div>
+<div class="donate-body">
+<div class="pay-switch" role="tablist" aria-label="选择打赏方式">
+<span class="pay-switch-thumb" aria-hidden="true"></span>
+<button class="pay-tab-btn active" type="button" data-pay-tab="wechat">💚 微信支付</button>
+<button class="pay-tab-btn" type="button" data-pay-tab="alipay">💙 支付宝</button>
+</div>
+<div class="qr-stage">
+<div class="qr-frame">
+<img class="qr-img" data-qr="wechat" src="./pay_wechat.webp" alt="微信支付打赏收款码" loading="lazy" />
+<img class="qr-img" data-qr="alipay" src="./pay_alipay.webp" alt="支付宝打赏收款码" loading="lazy" />
+</div>
+<div class="qr-caption" id="donateQrCaption">微信扫一扫 · 感谢支持</div>
+<div class="qr-subhint" id="donateQrSubhint">手机端可截图或长按保存后，在微信内扫一扫</div>
+</div>
+<div class="donate-thanks-bar">
+✨ 感谢你的认可与打赏，祝你期末门门高分、稳过不挂科！<br/>如需解锁完整题库，请点击首页「🔑 激活兑换码」
+</div>
+</div>
+</div>
+</div>
+<script src="./app_1.js"></script>
+<script src="./app_2.js"></script>
+<script src="./app_3.js"></script>
+<script src="./hub.js"></script>
+</body>
+</html>
