@@ -124,11 +124,15 @@ btn.classList.toggle("active", btn.dataset.navView === cur);
 });
 const dot = document.getElementById("gnavUserDot");
 if (dot) dot.classList.toggle("on", Boolean(authState && authState.token));
+function countWrongForModule(modKey) {
+if (window.LOADED_FULL_MODULES && window.LOADED_FULL_MODULES[modKey]) {
+return (QUESTIONS_BY_SUBJECT[modKey] || []).filter(q => state.wrongSet[q.uid]).length;
+}
+const prefix = modKey === "history" ? "ch" : (modKey.replace(/_/g, "-") + "-ch");
+return Object.keys(state.wrongSet || {}).filter(uid => state.wrongSet[uid] && uid.startsWith(prefix)).length;
+}
 let totalWrong = 0;
-WRONG_MODULES.forEach(m => {
-const qs = QUESTIONS_BY_SUBJECT[m.key] || [];
-totalWrong += qs.filter(q => state.wrongSet[q.uid]).length;
-});
+WRONG_MODULES.forEach(m => { totalWrong += countWrongForModule(m.key); });
 const wb = document.getElementById("gnavWrongBadge");
 if (wb) {
 if (totalWrong > 0) {
@@ -232,7 +236,8 @@ const lockCls = allOk ? "ok" : (anyOk ? "part" : "");
 const lockTxt = allOk ? "✅ 已解锁" : (anyOk ? "🔓 部分解锁" : "🔒 试刷");
 let wrongCnt = 0;
 item.modules.forEach(m => {
-wrongCnt += (QUESTIONS_BY_SUBJECT[m] || []).filter(q => state.wrongSet[q.uid]).length;
+const prefix = m === "history" ? "ch" : (m.replace(/_/g, "-") + "-ch");
+wrongCnt += (window.LOADED_FULL_MODULES && window.LOADED_FULL_MODULES[m]) ? (QUESTIONS_BY_SUBJECT[m] || []).filter(q => state.wrongSet[q.uid]).length : Object.keys(state.wrongSet || {}).filter(uid => state.wrongSet[uid] && uid.startsWith(prefix)).length;
 });
 return `<div class="subj-card" data-open-course="${item.subject}" data-course-id="${item.courseId}">
 <span class="subj-card-ribbon ${item.ribbonCls}">${escapeHtml(item.ribbon)}</span>
@@ -273,20 +278,27 @@ const grid = document.getElementById("wrongHubGrid");
 if (!grid) return;
 let totalAllWrong = 0;
 const cardsData = WRONG_MODULES.map(m => {
+const isLoaded = Boolean(window.LOADED_FULL_MODULES && window.LOADED_FULL_MODULES[m.key]);
 const qs = QUESTIONS_BY_SUBJECT[m.key] || [];
-const wrongCount = qs.filter(q => state.wrongSet[q.uid]).length;
+const prefix = m.key === "history" ? "ch" : (m.key.replace(/_/g, "-") + "-ch");
+const wrongCount = isLoaded ? qs.filter(q => state.wrongSet[q.uid]).length : Object.keys(state.wrongSet || {}).filter(uid => state.wrongSet[uid] && uid.startsWith(prefix)).length;
 totalAllWrong += wrongCount;
 let mastered = 0;
+if (isLoaded) {
 qs.forEach(q => {
 const a = state.answers[q.uid];
 if (!a) return;
-if (m.isEssay || q.type === "calc") {
-if (a === "SELF_OK") mastered++;
-} else if (a === q.answer) {
-mastered++;
-}
+if (m.isEssay || q.type === "calc") { if (a === "SELF_OK") mastered++; }
+else if (a === q.answer) mastered++;
 });
-const pct = qs.length ? Math.round((mastered / qs.length) * 100) : 0;
+} else {
+Object.keys(state.answers || {}).forEach(uid => {
+if (!uid.startsWith(prefix)) return;
+if (!state.wrongSet[uid] && state.answers[uid]) mastered++;
+});
+}
+const totalDenom = isLoaded ? qs.length : ((SUBJECTS[m.key] && SUBJECTS[m.key].totalCount) || qs.length || 0);
+const pct = totalDenom ? Math.min(100, Math.round((mastered / totalDenom) * 100)) : 0;
 return Object.assign({}, m, { total: qs.length, wrongCount, pct });
 });
 const sumEl = document.getElementById("wrongTotalSummary");
@@ -337,6 +349,12 @@ const guestBox = document.getElementById("mineGuestBox");
 const loggedBox = document.getElementById("mineLoggedBox");
 if (guestBox) guestBox.style.display = isLogged ? "none" : "block";
 if (loggedBox) loggedBox.style.display = isLogged ? "block" : "none";
+const fbGate = document.getElementById("mineFbGuestGate");
+const fbWrap = document.getElementById("mineFbFormWrap");
+const fbUserTag = document.getElementById("fbUserTag");
+if (fbGate) fbGate.style.display = isLogged ? "none" : "block";
+if (fbWrap) fbWrap.style.display = isLogged ? "block" : "none";
+if (fbUserTag) fbUserTag.textContent = isLogged ? `当前账号：${authState.username}` : "仅限登录用户";
 const unlockGrid = document.getElementById("mineUnlockGrid");
 if (unlockGrid) {
 unlockGrid.innerHTML = UNLOCK_MODULES.map(m => {
@@ -415,6 +433,7 @@ state.wrongViewKeep = {};
 savePrefs();
 renderAll();
 switchView("practice", { instant: Boolean(instant) });
+if (typeof ensureModuleBankLoaded === "function") ensureModuleBankLoaded(state.subject);
 };
 document.querySelectorAll(".gnav-tab[data-nav-view]").forEach(btn => {
 btn.addEventListener("click", () => switchView(btn.dataset.navView));
@@ -464,6 +483,10 @@ const mLogin = document.getElementById("btnMineOpenLogin");
 if (mLogin) mLogin.addEventListener("click", () => { authState.authTab = "login"; openAuthModal(); });
 const mReg = document.getElementById("btnMineOpenReg");
 if (mReg) mReg.addEventListener("click", () => { authState.authTab = "register"; openAuthModal(); });
+const fbLogin = document.getElementById("btnFbLogin");
+if (fbLogin) fbLogin.addEventListener("click", () => { authState.authTab = "login"; openAuthModal(); });
+const fbReg = document.getElementById("btnFbReg");
+if (fbReg) fbReg.addEventListener("click", () => { authState.authTab = "register"; openAuthModal(); });
 const mLogout = document.getElementById("btnMineLogout");
 if (mLogout) mLogout.addEventListener("click", () => {
 const orig = document.getElementById("btnLogout");
@@ -489,7 +512,7 @@ yuwen_essay: "📖 大学语文导图（24考点）", python_essay: "🐍 Python
 xigai_essay: "🏛️ 大二习概重点（6专题）"
 };
 const modsArr = Array.isArray(r.unlocked_modules) && r.unlocked_modules.length ? r.unlocked_modules : [r.unlocked_module];
-msg.textContent = `🎉 核销成功！已永久解锁【${modsArr.map(m => MOD_NAMES[m] || m).join(" + ")}】`;
+msg.textContent = `🎉 核销成功！已永久解锁【${modsArr.map(m => MOD_NAMES[m] || ((window.DYNAMIC_CATALOG_MAP || {})[m] || {}).module_label || m).join(" + ")}】`;
 msg.className = "form-msg ok";
 if (inp) inp.value = "";
 await bootstrapCloudSession();
@@ -532,6 +555,7 @@ const msg = document.getElementById("fbFormMsg");
 const content = (ta ? ta.value : "").trim();
 const contact = (ct ? ct.value : "").trim();
 msg.className = "form-msg";
+if (!authState || !authState.token) { msg.textContent = "请先登录账号后再提交建议与反馈"; msg.className = "form-msg err"; openAuthModal(); return; }
 if (content.length < 2) { msg.textContent = "请至少输入 2 个字的具体内容再提交"; msg.className = "form-msg err"; return; }
 fbBtn.disabled = true;
 fbBtn.textContent = "提交中...";
@@ -552,6 +576,70 @@ if (ta) ta.value = "";
 if (fbCnt) fbCnt.textContent = "0 / 500";
 });
 }
+const DEV_FALLBACKS = {
+freshman: [],
+sophomore: GRADE_CATALOG.sophomore.filter(x => x.dev),
+junior: GRADE_CATALOG.junior.filter(x => x.dev)
+};
+window.applyDynamicCatalogToHub = function (modules) {
+if (!Array.isArray(modules) || !modules.length) return;
+const courseMap = {};
+const gradeCourses = { freshman: [], sophomore: [], junior: [] };
+modules.forEach(m => {
+COURSE_LABELS[m.course_id] = m.course_short || m.course_title;
+if (!courseMap[m.course_id]) {
+courseMap[m.course_id] = {
+courseId: m.course_id, subject: m.module_key, grade: m.grade || "freshman",
+title: m.course_title, desc: m.course_desc || "", ribbon: m.course_ribbon || "",
+ribbonCls: m.course_ribbon_cls || "", modules: [], pills: []
+};
+if (gradeCourses[m.grade]) gradeCourses[m.grade].push(courseMap[m.course_id]);
+}
+const c = courseMap[m.course_id];
+c.modules.push(m.module_key);
+c.pills.push(`${m.total_count || 0} ${m.is_essay ? "道导图" : "题"} · ${m.module_short}`);
+});
+["freshman", "sophomore", "junior"].forEach(g => {
+const live = gradeCourses[g] || [];
+GRADE_CATALOG[g] = live.concat(DEV_FALLBACKS[g] || []);
+const gBtn = document.querySelector(`.grade-tab[data-grade="${g}"]`);
+if (gBtn) {
+const name = g === "freshman" ? "大一" : g === "sophomore" ? "大二" : "大三";
+gBtn.innerHTML = live.length ? `${name}<span class="grade-tab-tag">${live.length}科已上线</span>` : name;
+}
+});
+WRONG_MODULES.length = 0;
+UNLOCK_MODULES.length = 0;
+let sumTotal = 0;
+modules.forEach(m => {
+sumTotal += Number(m.total_count || 0);
+WRONG_MODULES.push({
+key: m.module_key, course: m.course_id, name: m.module_short || m.module_label,
+icon: m.icon || "📘", iconBg: m.icon_bg || "#e8effa",
+desc: m.wrong_desc || (m.is_essay ? "标记为「重点再背」的核心考点" : "错题汇总，一键专项重刷"),
+isEssay: Boolean(m.is_essay)
+});
+UNLOCK_MODULES.push({ key: m.module_key, label: m.module_label || m.module_short, prefix: (m.code_prefix || "MX") + "-" });
+});
+const fltBar = document.getElementById("wrongFiltersBar");
+if (fltBar) {
+const seen = new Set();
+const btns = [`<button class="wrong-flt-btn ${wrongFilter === "all" ? "active" : ""}" type="button" data-wrong-flt="all">全部模块</button>`];
+modules.forEach(m => {
+if (seen.has(m.course_id)) return; seen.add(m.course_id);
+const lbl = (m.course_short || m.course_title).replace(/^\S+\s+/, "");
+btns.push(`<button class="wrong-flt-btn ${wrongFilter === m.course_id ? "active" : ""}" type="button" data-wrong-flt="${m.course_id}">${escapeHtml(lbl)}</button>`);
+});
+btns.push(`<button class="wrong-flt-btn ${wrongFilter === "has_wrong" ? "active" : ""}" type="button" data-wrong-flt="has_wrong">仅看待复习</button>`);
+fltBar.innerHTML = btns.join("");
+fltBar.querySelectorAll(".wrong-flt-btn[data-wrong-flt]").forEach(btn => {
+btn.addEventListener("click", () => { wrongFilter = btn.dataset.wrongFlt; renderWrongHubView(); });
+});
+}
+const livePill = document.querySelector(".home-live-pill span:last-child");
+if (livePill && sumTotal > 0) livePill.textContent = `${sumTotal}+ 题与导图已收录 · 覆盖 ${Object.keys(courseMap).length} 门学科 · 持续更新中`;
+renderHubViews();
+};
 if (!document.body.dataset.view) {
 document.body.dataset.view = document.body.classList.contains("view-home") ? "home" : "practice";
 }

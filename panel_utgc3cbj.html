@@ -139,12 +139,10 @@ th{background:#f7f9fd;color:var(--muted);font-weight:700;white-space:nowrap}
         <h2>🎫 生成一次性兑换码（支持多选组合）</h2>
         <span class="mode-preview" id="genModePreview">单科卡密 · 前缀 HS-</span>
       </div>
-      <div class="preset-bar">
-        <button type="button" class="btn btn-sm" data-preset="all">全选 9 模块</button>
-        <button type="button" class="btn btn-sm" data-preset="freshman_all">大一全套 (8)</button>
-        <button type="button" class="btn btn-sm" data-preset="his_pack">近现代史全套</button>
-        <button type="button" class="btn btn-sm" data-preset="econ_pack">微观经济全套</button>
-        <button type="button" class="btn btn-sm" data-preset="df_pack">道法全套</button>
+      <div class="preset-bar" id="presetBar">
+        <button type="button" class="btn btn-sm" data-preset="all">全选全部</button>
+        <button type="button" class="btn btn-sm" data-preset="freshman">大一全套</button>
+        <button type="button" class="btn btn-sm" data-preset="sophomore">大二全套</button>
         <button type="button" class="btn btn-sm" data-preset="clear">清空</button>
       </div>
       <div class="mod-picker" id="modPicker">

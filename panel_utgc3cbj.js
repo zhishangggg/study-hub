@@ -4,6 +4,7 @@ let lastGenTag = "codes";
 let allUsersCache = [];
 let allCodesCache = [];
 let allFeedbackCache = [];
+let catalogCache = [];
 let codeLimit = 15;
 let userLimit = 15;
 let fbLimit = 15;
@@ -123,15 +124,45 @@ prev.textContent = `多科组合 (${mods.length} 项) · 前缀 MX-`;
 prev.className = "mode-preview mx";
 }
 }
+function applyDynamicAdminCatalog(cat) {
+if (!Array.isArray(cat) || !cat.length) return;
+catalogCache = cat;
+cat.forEach(m => {
+MOD_LABEL[m.module_key] = m.module_label || m.module_short;
+MOD_SHORT[m.module_key] = m.module_short || m.module_key;
+PREFIX_MAP[m.module_key] = m.code_prefix || "MX";
+});
+const prevChecked = new Set(getSelectedModules());
+const picker = document.getElementById("modPicker");
+if (picker) {
+picker.innerHTML = cat.map((m, i) => {
+const chk = prevChecked.size ? prevChecked.has(m.module_key) : (i === 0);
+return `<label class="mod-chip ${chk ? "on" : ""}"><input type="checkbox" value="${esc(m.module_key)}" ${chk ? "checked" : ""} /><span class="ck">✓</span>${esc(m.module_label)}</label>`;
+}).join("");
+picker.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.addEventListener("change", syncModPickerUI));
+}
+const fltM = document.getElementById("fltModule");
+if (fltM) {
+const cur = fltM.value || "all";
+fltM.innerHTML = `<option value="all">全部模块</option><option value="bundle">🎁 多科组合卡 (MX)</option>` + cat.map(m => `<option value="${esc(m.module_key)}">${esc(m.module_label)} (${esc(m.code_prefix)})</option>`).join("");
+fltM.value = cur;
+}
+const fltUM = document.getElementById("fltUserModule");
+if (fltUM) {
+const curU = fltUM.value || "all";
+fltUM.innerHTML = `<option value="all">全部已解锁模块</option>` + cat.map(m => `<option value="${esc(m.module_key)}">已解锁 · ${esc(m.module_short)}</option>`).join("") + `<option value="all_mods">🌟 全部模块已解锁 (${cat.length})</option>`;
+fltUM.value = curU;
+}
+syncModPickerUI();
+}
 document.querySelectorAll('#modPicker input[type="checkbox"]').forEach(cb => cb.addEventListener("change", syncModPickerUI));
 document.querySelectorAll("[data-preset]").forEach(btn => {
 btn.addEventListener("click", () => {
 const p = btn.dataset.preset;
-const set = p === "all" ? ["history","essay","econ","econ_exam","daofa","daofa_essay","yuwen_essay","python_essay","xigai_essay"]
-: p === "freshman_all" ? ["history","essay","econ","econ_exam","daofa","daofa_essay","yuwen_essay","python_essay"]
-: p === "his_pack" ? ["history","essay"]
-: p === "econ_pack" ? ["econ","econ_exam"]
-: p === "df_pack" ? ["daofa","daofa_essay"] : [];
+const mods = catalogCache.length ? catalogCache : Object.keys(PREFIX_MAP).map(k => ({ module_key: k, grade: k === "xigai_essay" ? "sophomore" : "freshman" }));
+const set = p === "all" ? mods.map(m => m.module_key)
+: (p === "freshman" || p === "sophomore" || p === "junior") ? mods.filter(m => m.grade === p).map(m => m.module_key)
+: [];
 document.querySelectorAll('#modPicker input[type="checkbox"]').forEach(cb => { cb.checked = set.includes(cb.value); });
 syncModPickerUI();
 });
@@ -211,28 +242,26 @@ else { showToast("已作废卡密"); loadDashboard(); }
 };
 });
 }
+function getUserUnlockedList(u) {
+if (Array.isArray(u.unlocked_modules)) return u.unlocked_modules;
+return Object.keys(MOD_SHORT).filter(k => u["unlock_" + k]);
+}
 function getFilteredUsers() {
 const st = document.getElementById("fltUserStatus").value;
 const mod = document.getElementById("fltUserModule").value;
 const q = document.getElementById("inpUserSearch").value.trim().toLowerCase();
+const totalMods = catalogCache.length || Object.keys(MOD_SHORT).length;
 return allUsersCache.filter(u => {
-const isPaid = !!(u.unlock_history || u.unlock_essay || u.unlock_econ || u.unlock_econ_exam || u.unlock_daofa || u.unlock_daofa_essay || u.unlock_yuwen_essay || u.unlock_python_essay || u.unlock_xigai_essay);
-const isAll9 = !!(u.unlock_history && u.unlock_essay && u.unlock_econ && u.unlock_econ_exam && u.unlock_daofa && u.unlock_daofa_essay && u.unlock_yuwen_essay && u.unlock_python_essay && u.unlock_xigai_essay);
+const uMods = getUserUnlockedList(u);
+const isPaid = uMods.length > 0;
+const isAll = uMods.length >= totalMods && totalMods > 0;
 if (st === "paid" && (u.banned || !isPaid)) return false;
 if (st === "trial" && (u.banned || isPaid)) return false;
 if (st === "normal" && u.banned) return false;
 if (st === "banned" && !u.banned) return false;
 if (st === "full_dev" && (u.device_count || 0) < 2) return false;
-if (mod === "history" && !u.unlock_history) return false;
-if (mod === "essay" && !u.unlock_essay) return false;
-if (mod === "econ" && !u.unlock_econ) return false;
-if (mod === "econ_exam" && !u.unlock_econ_exam) return false;
-if (mod === "daofa" && !u.unlock_daofa) return false;
-if (mod === "daofa_essay" && !u.unlock_daofa_essay) return false;
-if (mod === "yuwen_essay" && !u.unlock_yuwen_essay) return false;
-if (mod === "python_essay" && !u.unlock_python_essay) return false;
-if (mod === "xigai_essay" && !u.unlock_xigai_essay) return false;
-if (mod === "all9" && !isAll9) return false;
+if (mod === "all_mods" || mod === "all9") { if (!isAll) return false; }
+else if (mod !== "all" && !uMods.includes(mod)) return false;
 if (q && !String(u.username || "").toLowerCase().includes(q)) return false;
 return true;
 });
@@ -242,17 +271,8 @@ const list = getFilteredUsers();
 document.getElementById("usersCountBadge").textContent = `${list.length} / ${allUsersCache.length} 人`;
 const slice = list.slice(0, userLimit);
 const buildTags = u => {
-const t = [];
-if (u.unlock_history) t.push(`<span class="pill ok">近代史单选</span>`);
-if (u.unlock_essay) t.push(`<span class="pill ok">历史导图</span>`);
-if (u.unlock_econ) t.push(`<span class="pill ok">微观章节</span>`);
-if (u.unlock_econ_exam) t.push(`<span class="pill ok">微观真题</span>`);
-if (u.unlock_daofa) t.push(`<span class="pill ok">道法客观</span>`);
-if (u.unlock_daofa_essay) t.push(`<span class="pill ok">道法导图</span>`);
-if (u.unlock_yuwen_essay) t.push(`<span class="pill ok">大学语文</span>`);
-if (u.unlock_python_essay) t.push(`<span class="pill ok">Python基础</span>`);
-if (u.unlock_xigai_essay) t.push(`<span class="pill ok">大二习概</span>`);
-return t.length ? `<div class="tags">${t.join("")}</div>` : `<span class="pill muted">试刷用户</span>`;
+const uMods = getUserUnlockedList(u);
+return uMods.length ? `<div class="tags">${uMods.map(m => `<span class="pill ok">${esc(MOD_SHORT[m] || m)}</span>`).join("")}</div>` : `<span class="pill muted">试刷用户</span>`;
 };
 document.getElementById("usersTbody").innerHTML = slice.length ? slice.map(u => `<tr>
 <td><strong>${esc(u.username)}</strong></td>
@@ -334,6 +354,7 @@ document.getElementById("loginCard").style.display = "none";
 document.getElementById("dashArea").style.display = "block";
 document.getElementById("btnAdminLogout").style.display = "inline-flex";
 document.getElementById("btnTopRefresh").style.display = "inline-flex";
+if (Array.isArray(r.catalog) && r.catalog.length) applyDynamicAdminCatalog(r.catalog);
 const st = r.stats || {};
 document.getElementById("userStatsGrid").innerHTML = [
 { k: "all", cls: "", num: st.total_users || 0, lbl: "总注册用户" },
@@ -343,19 +364,15 @@ document.getElementById("userStatsGrid").innerHTML = [
 ].map(x => `<button type="button" class="stat ${x.cls}" data-jump-user="${x.k}" data-lbl="${x.lbl}">
 <span class="arrow">↗</span><div class="num">${x.num}</div><div class="lbl">${x.lbl}</div>
 </button>`).join("") + `<button type="button" class="stat ${(st.feedback_pending || 0) > 0 ? "st-warn" : ""}" id="btnJumpFbStat"><span class="arrow">↗</span><div class="num">${st.feedback_pending || 0}</div><div class="lbl">待处理反馈 (${st.feedback_total || 0})</div></button>`;
-document.getElementById("codeStatsGrid").innerHTML = [
-{ k: "history", cls: "", u: st.hs_used || 0, un: st.hs_unused || 0, lbl: "近代史单选 (HS)" },
-{ k: "essay", cls: "", u: st.hm_used || 0, un: st.hm_unused || 0, lbl: "历史导图 (HM)" },
-{ k: "econ", cls: "", u: st.ec_used || 0, un: st.ec_unused || 0, lbl: "微观章节 (EC)" },
-{ k: "econ_exam", cls: "", u: st.ee_used || 0, un: st.ee_unused || 0, lbl: "微观真题 (EE)" },
-{ k: "daofa", cls: "", u: st.df_used || 0, un: st.df_unused || 0, lbl: "道法客观 (DF)" },
-{ k: "daofa_essay", cls: "", u: st.dm_used || 0, un: st.dm_unused || 0, lbl: "道法导图 (DM)" },
-      { k: "yuwen_essay", cls: "", u: st.yw_used || 0, un: st.yw_unused || 0, lbl: "大学语文 (YW)" },
-      { k: "python_essay", cls: "", u: st.py_used || 0, un: st.py_unused || 0, lbl: "Python基础 (PY)" },
-      { k: "xigai_essay", cls: "", u: st.xg_used || 0, un: st.xg_unused || 0, lbl: "大二习概 (XG)" },
-{ k: "bundle", cls: "st-mx", u: st.mx_used || 0, un: st.mx_unused || 0, lbl: "多科组合卡 (MX)" }
-].map(x => `<button type="button" class="stat ${x.cls}" data-jump-code="${x.k}" data-lbl="${x.lbl}">
-<span class="arrow">↗</span><div class="num">${x.u} / ${x.u + x.un}</div><div class="lbl">${x.lbl}</div>
+const ms = st.module_stats || {};
+const statCards = (catalogCache.length ? catalogCache : Object.keys(MOD_SHORT).map(k => ({ module_key: k, module_short: MOD_SHORT[k], code_prefix: PREFIX_MAP[k] }))).map(m => {
+const s = ms[m.module_key] || {};
+return { k: m.module_key, cls: "", u: Number(s.used || 0), un: Number(s.unused || 0), lbl: `${m.module_short} (${m.code_prefix})` };
+});
+const mxS = ms.bundle || {};
+statCards.push({ k: "bundle", cls: "st-mx", u: Number(mxS.used || 0), un: Number(mxS.unused || 0), lbl: "多科组合卡 (MX)" });
+document.getElementById("codeStatsGrid").innerHTML = statCards.map(x => `<button type="button" class="stat ${x.cls}" data-jump-code="${esc(x.k)}" data-lbl="${esc(x.lbl)}">
+<span class="arrow">↗</span><div class="num">${x.u} / ${x.u + x.un}</div><div class="lbl">${esc(x.lbl)}</div>
 </button>`).join("");
 document.querySelectorAll("[data-jump-user]").forEach(b => {
 b.onclick = () => {
